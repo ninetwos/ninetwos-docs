@@ -29,6 +29,16 @@ function resolvesToDoc(urlPath) {
   }
   if (!clean.startsWith('/docs/')) return true;
 
+  // API reference pages are generated at build time from the external
+  // canonical contract and are intentionally gitignored. They are validated
+  // by the OpenAPI pipeline and the static build, not by source-file lookup.
+  if (
+    clean === '/docs/api-reference' ||
+    clean.startsWith('/docs/api-reference/')
+  ) {
+    return true;
+  }
+
   const relative = clean.slice('/docs/'.length).replace(/\/$/, '');
   const candidates = [
     path.join(docsDir, `${relative}.mdx`),
