@@ -87,6 +87,10 @@ Use `contextWindow` for client-side budgeting and `maxOutput` as the starting
 Even when using the recommended cap, handle `context_window_exceeded` and
 `finish_reason: "length"`.
 
+Dynamic limits are enforced for new or resumable work. Replay uses structural
+validation, so a previously accepted request remains replayable even if the
+current capability limits differ.
+
 <Callout type="warn" title="Do not hardcode limits">
   Context/output limits and the serving reasoning budget are dynamic
   configuration values, not protocol constants. Read them from

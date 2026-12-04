@@ -36,7 +36,7 @@ Idempotency is hashed after validation and normalization:
 
 | Code | Meaning | Client action |
 | --- | --- | --- |
-| `idempotency_conflict` | Same key was reused with a different canonical payload. No dispatch occurred. | Reuse the original payload, or use a new key for a genuinely new logical request. |
+| `idempotency_conflict` | Same key was reused with a different canonical payload, or by a different credential in the same project. No replay, dispatch, or charge occurred. | Reuse the original credential and payload, or use a new key for a genuinely new logical request. |
 | `execution_in_progress` | The same-key request is still executing. | Retry the same key after a delay, or poll `X-Request-Id` when supplied. |
 | `execution_already_processing` | Another worker owns dispatch. | Retry the same key after a delay. |
 | `terminal_outcome` | The execution reached a released/rejected terminal state. | Use a new key for a new logical request. |
@@ -44,6 +44,44 @@ Idempotency is hashed after validation and normalization:
 `execution_in_progress`, `execution_already_processing`, and
 `terminal_outcome` are distinct from `idempotency_conflict`. Never respond to
 an in-progress 409 by changing the payload or minting a new key.
+
+## Durable replay and outage behavior
+
+Replay identity is resolved before endpoint resolution, health checks,
+tokenization, rate limiting, or new charging:
+
+1. Strict JSON/envelope and parameter-type validation.
+2. Authentication/authorization without requiring current lifecycle
+   availability and without recording usage.
+3. Durable replay lookup by organisation + project + idempotency key.
+4. Credential binding, then canonical payload verification.
+5. Only for new or resumable work: lifecycle availability, admission
+   telemetry, dynamic limits, endpoint/health/tokenization, rate limit,
+   reservation, and dispatch.
+
+New financial requests persist a SHA-256 `canonical_payload_digest`.
+Historical immutable rows are not backfilled; for historical settled rows the
+input digest is reconstructed from immutable metering evidence and
+`admitted_max_output_tokens`. If required evidence is missing, the request
+falls back to the live path rather than guessing.
+
+Consequences:
+
+- A completed replay returns the stored result even during a model/serving
+  outage, with the same `X-Request-Id` and no new financial or metering rows.
+- A replay of a request originally made with `stream=true` returns the stored
+  JSON `chat.completion`, not an SSE stream. SSE replay is not invented.
+- Dynamic capability limits are enforced only for new or resumable work.
+  Replay uses structural validation, so a previously accepted request remains
+  replayable even if current limits differ.
+
+## Cross-credential conflict
+
+The idempotency key is scoped to organisation + project, but it is bound to
+the credential that created it. A second credential in the same project that
+reuses the key—even with an identical payload—receives
+`409 idempotency_conflict` before any serving dependency. There is no
+cross-credential replay, dispatch, or charge.
 
 ## Recovery headers
 

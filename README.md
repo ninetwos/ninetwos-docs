@@ -17,7 +17,7 @@ There is exactly one production contract input:
 | --- | --- |
 | Repository | `ninetwos/ninetwos-platform` |
 | Branch | `de-00a/public-api-contract` |
-| Commit | `a217bca27ff9e390c8ea3bb7d5e6676ece681e8a` |
+| Commit | `4103ec16519fedafaad0cc4b12b09277c2a4e5a9` |
 | Contract | `docs/api/openapi.yaml` |
 | Companion fixtures | `docs/api/fixtures/*.json` (owned by DE-00A) |
 
@@ -25,6 +25,11 @@ The contract is fetched/cloned separately and consumed through
 `NINETWOS_OPENAPI_CONTRACT`. It is **not vendored, copied, or hand-maintained**
 in this repository. Generated files under `content/docs/api-reference/` are
 gitignored.
+
+The final contract includes durable replay semantics: completed replay is
+resolved before serving dependencies, completed streaming requests replay as
+stored JSON, cross-credential key reuse is rejected, and strict structural
+validation (including `invalid_stream`) runs before replay.
 
 The generator is plain ESM JavaScript (`scripts/generate-openapi.mjs`) run
 directly by Node. It intentionally avoids TypeScript loaders so Node 22 CI uses
@@ -34,7 +39,7 @@ the same module resolution path as a plain Node import.
 # Example local layout (clone is read-only for docs work).
 git clone --branch de-00a/public-api-contract \
   https://github.com/ninetwos/ninetwos-platform.git ../de-00a-contract
-git -C ../de-00a-contract checkout a217bca27ff9e390c8ea3bb7d5e6676ece681e8a
+git -C ../de-00a-contract checkout 4103ec16519fedafaad0cc4b12b09277c2a4e5a9
 
 export NINETWOS_OPENAPI_CONTRACT="$PWD/../de-00a-contract/docs/api/openapi.yaml"
 ```
@@ -215,7 +220,7 @@ placeholder replacement checklist.
 
 Recorded on 2026-12-04 with Node `v22.23.5` / npm `11.19.1` (also checked with Node `v24.22.2`):
 
-- Canonical contract: `ninetwos/ninetwos-platform@a217bca27ff9e390c8ea3bb7d5e6676ece681e8a`,
+- Canonical contract: `ninetwos/ninetwos-platform@4103ec16519fedafaad0cc4b12b09277c2a4e5a9`,
   `docs/api/openapi.yaml` (version `0.5.0`, 5 operations).
 - `npm ci`: clean install completed successfully (319 packages).
 - `NINETWOS_OPENAPI_CONTRACT=../de-00a-contract/docs/api/openapi.yaml npm run build:production`:
@@ -226,9 +231,9 @@ Recorded on 2026-12-04 with Node `v22.23.5` / npm `11.19.1` (also checked with N
   for 319 installed packages; no Orama packages; license counts: MIT 295, Apache-2.0 9, ISC 7, MPL-2.0 2,
   BSD-3-Clause 2, LGPL-3.0-or-later 1, CC-BY-4.0 1, BlueOak-1.0.0 1, 0BSD 1.
 - `npm run typecheck`: passed (`tsc --noEmit`).
-- Static output: `out/` (16 MB), including 22 documentation `index.html`
+- Static output: `out/` (17 MB), including 22 documentation `index.html`
   pages, home, 404, and the FlexSearch index at `out/api/search`
-  (635,586 bytes).
+  (709,616 bytes).
 - Terraform 1.9.8 with AWS provider 5.100.0: `terraform fmt -recursive`
   returned no changes and `terraform validate` returned `Success! The
   configuration is valid.` No `plan` or `apply` was run.

@@ -19,6 +19,11 @@ Every public error uses one machine-readable envelope:
 `code` is stable and safe to branch on. `message` is human-readable and may
 change. Some validation errors may include a `details` object.
 
+Structural validation runs before replay and never coerces invalid types:
+top-level JSON must be an object (`invalid_request`), message entries must be
+objects (`invalid_messages`), `stream` must be boolean (`invalid_stream`), and
+other documented parameters use their specific `invalid_*` codes.
+
 ## Retry classes
 
 | Class | Meaning |
@@ -34,7 +39,7 @@ change. Some validation errors may include a `details` object.
 
 | HTTP | Code | Retry | Notes |
 | --- | --- | --- | --- |
-| 400 | `invalid_json`, `invalid_messages`, `invalid_max_completion_tokens`, `invalid_stream_options`, etc. | `no` | Fix the request. |
+| 400 | `invalid_json`, `invalid_request`, `invalid_messages`, `invalid_max_completion_tokens`, `invalid_stream`, `invalid_stream_options`, etc. | `no` | Fix the request. `invalid_stream` means `stream` was not a boolean. |
 | 400 | `idempotency_key_required` | `no` | Key is missing, blank, whitespace/control characters, or too long. |
 | 400 | `context_window_exceeded` | `no` | Input tokens plus requested output exceed the dynamic context window. |
 | 401 | `invalid_key`, `unauthenticated`, `credential_expired_or_revoked` | `no` | Correct credentials. |
@@ -50,6 +55,18 @@ change. Some validation errors may include a `details` object.
 | 503 | `inference_outcome_unknown` | `poll_request` | May have reached the GPU. Same-key retry obtains `X-Request-Id`; then poll. |
 | 503 | `model_unavailable`, `serving_unavailable`, `tokenizer_unavailable`, etc. | `same_key_after_delay` | Availability failure; retry the same key with backoff. |
 | 503 | `serving_revision_mismatch` | `operator` | Requires investigation. |
+
+## Replay before serving dependencies
+
+A completed replay is resolved from durable identity before endpoint
+resolution, health checks, tokenization, rate limiting, or new charging. A
+retry can therefore return the stored `200` result during a model/serving
+outage when durable replay evidence exists. It creates no new financial or
+metering rows.
+
+A replay of a completed streaming request returns stored JSON
+`chat.completion`, not SSE. Historical rows without durable replay evidence
+may fall back to the live path.
 
 ## Recovery-aware retry
 

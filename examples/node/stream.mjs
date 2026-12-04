@@ -8,7 +8,8 @@ const model = process.env.NINETWOS_MODEL ?? 'zuv-0.5';
 const maxCompletionTokens = Number(
   process.env.NINETWOS_MAX_COMPLETION_TOKENS ?? '256',
 );
-const idempotencyKey = randomUUID();
+const idempotencyKey =
+  process.env.NINETWOS_IDEMPOTENCY_KEY ?? randomUUID();
 
 if (!apiKey) {
   console.error('Set NINETWOS_API_KEY.');
@@ -32,10 +33,23 @@ const response = await fetch(`${baseUrl}/chat/completions`, {
 });
 
 const requestId = response.headers.get('x-request-id');
+const contentType = response.headers.get('content-type') ?? '';
 
-if (!response.ok || !response.body) {
+if (!response.ok) {
   const body = await response.json().catch(() => null);
   console.error('Request failed', response.status, body ?? '');
+  process.exit(1);
+}
+
+// A completed replay is JSON even when the original request streamed.
+if (contentType.includes('application/json')) {
+  const replay = await response.json();
+  console.log(replay.choices?.[0]?.message?.content ?? '');
+  process.exit(0);
+}
+
+if (!response.body) {
+  console.error('Missing response body');
   process.exit(1);
 }
 

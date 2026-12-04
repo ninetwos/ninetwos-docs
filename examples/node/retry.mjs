@@ -15,7 +15,8 @@ if (!apiKey) {
   process.exit(1);
 }
 
-const idempotencyKey = randomUUID();
+const idempotencyKey =
+  process.env.NINETWOS_IDEMPOTENCY_KEY ?? randomUUID();
 const payload = {
   model,
   messages: [{ role: 'user', content: 'Hello with a safe retry' }],
