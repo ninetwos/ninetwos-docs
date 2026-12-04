@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "check:links": "node scripts/check-links.mjs",
     "check:content": "node scripts/check-content.mjs",
-    "check:licenses": "node scripts/check-licenses.mjs",
+    "check:licenses": "node --test scripts/check-licenses.test.mjs && node scripts/check-licenses.mjs",
     "check:openapi": "node scripts/check-openapi.mjs",
     "pretest": "NINETWOS_ALLOW_FIXTURE_CONTRACT=1 npm run generate:openapi",
     "test": "npm run check:openapi && npm run check:content && npm run check:links",

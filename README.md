@@ -67,6 +67,12 @@ Two weak-copyleft licenses are explicitly allowlisted:
   image dependency; this site uses `images.unoptimized`).
 - `MPL-2.0`: `lightningcss` and its platform binary (Tailwind build tooling).
 
+Compound SPDX expressions are parsed with AND/OR and parentheses. The policy
+is conservative: every referenced license must be on the approved list, and
+unknown or denied components fail closed. Regression tests cover the
+Linux-only `@img/sharp-wasm32` expression `Apache-2.0 AND LGPL-3.0-or-later
+AND MIT`, malformed expressions, and unknown compound licenses.
+
 Evidence is written to `reports/license-report.json`.
 
 ## Requirements
@@ -216,8 +222,8 @@ Recorded on 2026-12-04 with Node `v22.23.5` / npm `11.19.1` (also checked with N
   succeeded; generated reference labelled canonical, not fixture.
 - `npm test` with the canonical contract: passed (7 OpenAPI scenarios,
   16 required content pages, 4 draft pages, internal links, canonical labels).
-- `npm run check:licenses`: passed for 319 installed packages; no Orama
-  packages; license counts: MIT 295, Apache-2.0 9, ISC 7, MPL-2.0 2,
+- `npm run check:licenses`: 11 regression tests passed, then the audit passed
+  for 319 installed packages; no Orama packages; license counts: MIT 295, Apache-2.0 9, ISC 7, MPL-2.0 2,
   BSD-3-Clause 2, LGPL-3.0-or-later 1, CC-BY-4.0 1, BlueOak-1.0.0 1, 0BSD 1.
 - `npm run typecheck`: passed (`tsc --noEmit`).
 - Static output: `out/` (16 MB), including 22 documentation `index.html`

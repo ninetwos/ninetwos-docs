@@ -16,39 +16,16 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import {
+  approvedLicenses,
+  createLicensePolicy,
+} from './license-policy.mjs';
 
 const root = process.cwd();
 const nodeModules = path.join(root, 'node_modules');
 const reportsDir = path.join(root, 'reports');
 
-const allowedLicenses = new Set([
-  '0BSD',
-  'Apache-2.0',
-  'BSD-2-Clause',
-  'BSD-3-Clause',
-  'BlueOak-1.0.0',
-  'CC-BY-4.0',
-  'CC0-1.0',
-  'ISC',
-  'LGPL-3.0-or-later',
-  'MIT',
-  'MIT-0',
-  'MPL-2.0',
-  'Python-2.0',
-  'Unlicense',
-  'Unlicensed',
-]);
-
-// LGPL-3.0-or-later (sharp/libvips optional image dependency) and MPL-2.0
-// (lightningcss build-time CSS tooling) are intentionally allowlisted above.
-// AGPL/SSPL/GPL/Commons-Clause remain forbidden.
-const deniedLicensePatterns = [
-  /AGPL/i,
-  /SSPL/i,
-  /(?<!L)GPL-3/i,
-  /(?<!L)GPL-2/i,
-  /Commons-Clause/i,
-];
+const licensePolicy = createLicensePolicy();
 
 function packageDirs(dir) {
   const result = [];
@@ -113,10 +90,10 @@ for (const dir of packageDirs(nodeModules)) {
   if (/^@orama\//i.test(name) || /^orama$/i.test(name)) {
     failures.push(`Forbidden search package installed: ${name}@${version}`);
   }
-  if (deniedLicensePatterns.some((pattern) => pattern.test(license))) {
+  if (licensePolicy.isDenied(license)) {
     failures.push(`Denied license ${license}: ${name}@${version}`);
   }
-  if (!allowedLicenses.has(license)) {
+  if (!licensePolicy.isAllowed(license)) {
     failures.push(`License not on allowlist (${license}): ${name}@${version}`);
   }
 }
@@ -129,7 +106,7 @@ writeFileSync(
     {
       generatedAt: new Date().toISOString(),
       packageCount: packages.length,
-      allowedLicenses: [...allowedLicenses].sort(),
+      allowedLicenses: [...approvedLicenses].sort(),
       packages,
     },
     null,
