@@ -1,0 +1,82 @@
+name: Deploy docs (manual, OIDC)
+
+# Prepared deployment path. It never runs on push. It requires a manual
+# dispatch with an explicit confirmation plus environment protection rules.
+# No AWS resources are created or modified by CI unless a maintainer runs this
+# workflow after replacing all placeholders and supplying the DE-00A contract.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DEPLOY to publish the static site'
+        required: true
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy static export
+    if: github.event.inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Clean install
+        run: npm ci
+
+      - name: Resolve canonical contract
+        env:
+          CONTRACT_PATH: ${{ vars.NINETWOS_OPENAPI_CONTRACT_PATH }}
+        run: |
+          if [ -z "$CONTRACT_PATH" ]; then
+            echo "::error::Set the production environment variable NINETWOS_OPENAPI_CONTRACT_PATH to the DE-00A canonical contract file."
+            exit 1
+          fi
+          if [ ! -f "$CONTRACT_PATH" ]; then
+            echo "::error::Canonical contract not found at $CONTRACT_PATH. Add a checkout/download step for the DE-00A artifact."
+            exit 1
+          fi
+          echo "NINETWOS_OPENAPI_CONTRACT=$CONTRACT_PATH" >> "$GITHUB_ENV"
+
+      - name: Build static export from canonical contract
+        run: npm run build:production
+
+      - name: Verify static artifact
+        run: |
+          test -f out/index.html
+          test -f out/api/search
+          test -f out/docs/api-reference/index.html
+          if grep -q "Scaffold fixture" out/docs/api-reference/index.html; then
+            echo "::error::Refusing to deploy fixture-labelled API reference"
+            exit 1
+          fi
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Sync static export to private S3 bucket
+        run: |
+          aws s3 sync out/ "s3://${{ vars.DOCS_BUCKET_NAME }}/" --delete
+
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"
