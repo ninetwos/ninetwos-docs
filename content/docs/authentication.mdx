@@ -1,0 +1,43 @@
+---
+title: Authentication
+description: Bearer API keys, environment variables, and credential handling.
+---
+
+## Bearer API keys
+
+Send the API key in the `Authorization` header:
+
+```http
+Authorization: Bearer $NINETWOS_API_KEY
+```
+
+Do not put API keys in query strings, browser bundles, source control, or
+client-side applications. Use a server-side environment variable or a secrets
+manager.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `NINETWOS_API_KEY` | Bearer token used for API requests. |
+| `NINETWOS_BASE_URL` | Base URL of your NineTwos deployment, for example `https://api.example.invalid/v1`. |
+
+## Authentication failures
+
+A missing or invalid key returns `401 Unauthorized` with an error body. Treat
+the key as compromised if it appears in logs or a repository, and rotate it.
+
+```json
+{
+  "error": {
+    "message": "Invalid or missing API key",
+    "type": "authentication_error",
+    "code": null
+  }
+}
+```
+
+<Callout type="info">
+  The exact error schema and authentication schemes are defined by the
+  canonical contract and rendered in the generated API reference.
+</Callout>

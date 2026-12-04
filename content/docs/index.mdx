@@ -1,0 +1,35 @@
+---
+title: Introduction
+description: NineTwos documentation scaffold and integration guide.
+---
+
+<Callout type="info" title="Documentation scaffold">
+  This site is the DE-02 documentation scaffold. Narrative pages use
+  placeholder hosts and are being validated against the DE-00A canonical
+  public contract. The API reference is generated at build time and is not
+  hand-maintained.
+</Callout>
+
+## What is in this repository
+
+- Guides for authentication, models, chat, streaming, idempotency, recovery,
+  errors, and retries.
+- An explicit [OpenAI compatibility levels](/docs/openai-compatibility) page
+  that defines supported subsets instead of claiming full parity.
+- Cookbook examples that live in this repository under `examples/`.
+- Draft placeholders for SDK, CLI, MCP, and CI documentation.
+- A generated [API reference](/docs/api-reference) produced from one external
+  canonical OpenAPI contract.
+
+## Build model
+
+The site is a Next.js static export. It uses Fumadocs for content and
+FlexSearch for build-time search indexing. It requires no persistent Node
+server, database, or hosted search service.
+
+## Canonical contract
+
+DE-00A owns the canonical public API contract. This repository consumes it via
+`NINETWOS_OPENAPI_CONTRACT` (or a documented local drop-in path) and generates
+reference pages during `npm run build`. A test fixture exists only to validate
+the scaffold pipeline and is clearly labelled wherever it appears.

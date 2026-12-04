@@ -1,0 +1,37 @@
+---
+title: Idempotency and recovery
+description: Idempotency keys, safe retries, and ambiguous-outcome recovery.
+---
+
+## Idempotency keys
+
+For operations that support idempotency, send a unique key with the request:
+
+```http
+Idempotency-Key: 7d0f2a8e-4d5a-4d2f-a0c3-6a4f0a6b9f10
+```
+
+Use one key per logical operation and reuse it only when retrying the same
+operation with the same payload. Generate keys with a UUID or another
+collision-resistant identifier.
+
+## Safe retry flow
+
+1. Create and persist the idempotency key before the first attempt.
+2. Send the request with the key.
+3. On a network error or `5xx`, retry with the same key and payload.
+4. On a `4xx`, fix the request before retrying; do not blindly replay it.
+5. Persist the final response against the key so recovery jobs can reconcile.
+
+## Ambiguous outcomes
+
+A timeout does not prove the operation failed. Before issuing a new logical
+operation, check whether the original completed. If the canonical API exposes
+an operation status or lookup endpoint, use it; otherwise rely on the
+idempotency key when replaying the original request.
+
+<Callout type="warn" title="Contract-dependent behavior">
+  Key retention windows, replay response semantics, and which endpoints accept
+  idempotency keys are defined by the canonical contract. This scaffold does
+  not assert a universal retention period.
+</Callout>

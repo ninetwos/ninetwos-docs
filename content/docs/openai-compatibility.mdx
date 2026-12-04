@@ -1,0 +1,62 @@
+---
+title: OpenAI compatibility levels
+description: Explicit compatibility levels and per-surface support boundaries.
+---
+
+<Callout type="warn" title="No full-parity claim">
+  NineTwos does not claim full OpenAI API parity. Compatibility is evaluated
+  per endpoint and per field against the DE-00A canonical contract. OpenAI SDKs
+  may be usable for the documented subset by overriding the base URL, but SDK
+  coverage is not a guarantee that every OpenAI resource is available.
+</Callout>
+
+## Compatibility levels
+
+| Level | Name | Definition |
+| --- | --- | --- |
+| L0 | Not compatible | The operation or resource is not provided. |
+| L1 | Shape compatible | Request and response shapes match for a documented subset of fields. Unsupported fields are rejected or ignored only as documented. |
+| L2 | Behavior compatible | L1 plus documented streaming, error, and idempotency semantics for the operation. |
+| L3 | SDK verified | L2 plus an automated test using a named OpenAI SDK version against the canonical contract. |
+
+A level is assigned per operation, not to the entire API. An endpoint without
+an explicit entry is **not claimed**.
+
+## Current scaffold matrix
+
+| Surface | Level claimed in this scaffold | Notes |
+| --- | --- | --- |
+| `GET /models` | L1 (documented subset) | List/retrieve shapes are examples pending canonical validation. |
+| `POST /chat/completions` (non-streaming) | L1 (documented subset) | Only documented fields are in scope. |
+| `POST /chat/completions` (streaming) | L2 target (documented subset) | SSE behavior is documented; canonical validation is pending. |
+| Error envelope | L1 (documented subset) | `message`, `type`, and `code` are documented; exact enums are canonical. |
+| Idempotency header | L2 target (documented subset) | Replay/retention semantics are contract-dependent. |
+| Embeddings, images, audio, files, batch, fine-tuning | L0 / not claimed | No compatibility is asserted. |
+| Assistants, threads, runs, vector stores | L0 / not claimed | No compatibility is asserted. |
+| Tool/function calling, JSON schema response formats, logprobs | Not claimed | Verify against the canonical contract before use. |
+| OpenAI SDK end-to-end coverage | Not claimed | No SDK version is certified by this scaffold. |
+
+## Using an OpenAI SDK
+
+Only operations listed at L1 or above are candidates for SDK use. Configure
+the SDK with your deployment base URL and API key, then test the exact
+operation and fields you depend on. Do not infer support for unlisted
+resources.
+
+```js
+import OpenAI from 'openai';
+
+const client = new OpenAI({
+  apiKey: process.env.NINETWOS_API_KEY,
+  baseURL: process.env.NINETWOS_BASE_URL,
+});
+
+// Only call operations documented as compatible.
+const models = await client.models.list();
+console.log(models.data.map((model) => model.id));
+```
+
+<Callout type="info">
+  This example illustrates configuration only. It is not a certification of
+  the OpenAI SDK or of any particular SDK version.
+</Callout>

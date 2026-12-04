@@ -1,0 +1,22 @@
+---
+title: Streaming with Node.js
+description: Runnable SSE streaming example using only Node.js built-ins.
+---
+
+The complete example is `examples/node/stream.mjs` in this repository. It uses
+`fetch`, `TextDecoderStream`, and no external packages.
+
+```bash
+node examples/node/stream.mjs
+```
+
+Key behaviors demonstrated:
+
+- Reads the response body incrementally.
+- Splits SSE frames on blank lines.
+- Stops at the terminal `[DONE]` marker.
+- Prints only the documented delta content field.
+- Fails clearly on non-2xx responses.
+
+See [Chat and streaming](/docs/chat-streaming) for the full source and
+recovery guidance.

@@ -1,0 +1,54 @@
+{
+  "name": "ninetwos-docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NineTwos public documentation scaffold (Fumadocs + Next.js static export).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "generate:openapi": "tsx scripts/generate-openapi.mts",
+    "predev": "npm run generate:openapi",
+    "dev": "next dev",
+    "dev:scaffold": "NINETWOS_ALLOW_FIXTURE_CONTRACT=1 npm run dev",
+    "prebuild": "npm run generate:openapi",
+    "build": "next build",
+    "build:scaffold": "NINETWOS_ALLOW_FIXTURE_CONTRACT=1 npm run build",
+    "build:production": "NINETWOS_REQUIRE_CANONICAL_CONTRACT=1 npm run build",
+    "start": "next start",
+    "preview": "npx --yes serve@14.2.4 out -l 4173",
+    "typecheck": "tsc --noEmit",
+    "check:links": "node scripts/check-links.mjs",
+    "check:content": "node scripts/check-content.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "check:openapi": "node scripts/check-openapi.mjs",
+    "pretest": "NINETWOS_ALLOW_FIXTURE_CONTRACT=1 npm run generate:openapi",
+    "test": "npm run check:openapi && npm run check:content && npm run check:links",
+    "test:all": "npm test && npm run check:licenses",
+    "clean": "rm -rf .next out .source content/docs/api-reference reports .tmp-openapi-check"
+  },
+  "dependencies": {
+    "flexsearch": "0.8.212",
+    "fumadocs-core": "16.19.10",
+    "fumadocs-mdx": "15.6.5",
+    "fumadocs-openapi": "12.6.10",
+    "fumadocs-ui": "16.19.10",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yaml": "2.9.1",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.0",
+    "@types/mdx": "2.0.13",
+    "@types/node": "26.1.0",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "postcss": "8.5.15",
+    "tailwindcss": "4.3.0",
+    "tsx": "4.23.0",
+    "typescript": "6.0.3"
+  }
+}

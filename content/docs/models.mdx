@@ -1,0 +1,39 @@
+---
+title: Models
+description: Discover model IDs and inspect model metadata.
+---
+
+## List models
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/models" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY"
+```
+
+A typical response contains a list envelope:
+
+```json
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "your-model-id",
+      "object": "model",
+      "owned_by": "your-org"
+    }
+  ]
+}
+```
+
+## Retrieve a model
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/models/your-model-id" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY"
+```
+
+<Callout type="warn" title="No hardcoded model catalog">
+  Do not assume a fixed model list from this documentation. Model availability
+  is deployment-specific and must be discovered through the API. The shapes
+  above are examples; the canonical contract is authoritative.
+</Callout>

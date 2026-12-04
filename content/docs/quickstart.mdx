@@ -1,0 +1,54 @@
+---
+title: Quickstart
+description: Make a first request using placeholder endpoints and credentials.
+---
+
+<Callout type="warn" title="Placeholder values">
+  Replace `https://api.example.invalid/v1` and the example model ID with values
+  from your NineTwos environment. The canonical operation details are in the
+  generated API reference.
+</Callout>
+
+## 1. Set credentials
+
+```bash
+export NINETWOS_API_KEY="nt_test_placeholder"
+export NINETWOS_BASE_URL="https://api.example.invalid/v1"
+```
+
+## 2. List available models
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/models" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY"
+```
+
+Use a model ID returned by this endpoint in subsequent requests.
+
+## 3. Create a chat completion
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: quickstart-001" \
+  -d '{
+    "model": "your-model-id",
+    "messages": [
+      {"role": "user", "content": "Hello from the NineTwos quickstart"}
+    ],
+    "stream": false
+  }'
+```
+
+## 4. Stream the response
+
+Set `"stream": true` and consume the response as server-sent events. See
+[Chat and streaming](/docs/chat-streaming) for a complete Node.js example.
+
+## Next steps
+
+- [Authentication](/docs/authentication)
+- [Errors and retries](/docs/errors-retries)
+- [Idempotency and recovery](/docs/idempotency-recovery)
+- [OpenAI compatibility levels](/docs/openai-compatibility)

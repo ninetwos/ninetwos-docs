@@ -1,0 +1,30 @@
+---
+title: Cookbook
+description: Runnable examples stored in this documentation repository.
+---
+
+The examples in this section live in this repository under `examples/` and in
+the pages below. They use placeholder hosts and model IDs.
+
+## Examples
+
+- [cURL basics](/docs/cookbook/curl)
+- [Streaming with Node.js](/docs/cookbook/streaming-node)
+- [Retries with backoff](/docs/cookbook/retry-node)
+
+## Run locally
+
+```bash
+export NINETWOS_API_KEY="nt_test_placeholder"
+export NINETWOS_BASE_URL="https://api.example.invalid/v1"
+export NINETWOS_MODEL="your-model-id"
+
+node examples/node/stream.mjs
+node examples/node/retry.mjs
+bash examples/curl/chat.sh
+```
+
+<Callout type="info">
+  These examples target the documented subset only. They do not assert full
+  OpenAI parity or support for unlisted endpoints.
+</Callout>

@@ -1,0 +1,21 @@
+---
+title: Retries with backoff
+description: Runnable retry example with exponential backoff and jitter.
+---
+
+The complete example is `examples/node/retry.mjs` in this repository.
+
+```bash
+node examples/node/retry.mjs
+```
+
+Key behaviors demonstrated:
+
+- Retries `429` and `5xx` responses.
+- Uses exponential backoff capped at 10 seconds with jitter.
+- Does not retry `400`, `401`, `403`, or `404`.
+- Reuses one idempotency key across retries of the same logical request.
+- Stops after a bounded number of attempts.
+
+See [Errors and retries](/docs/errors-retries) for the full source and status
+table.

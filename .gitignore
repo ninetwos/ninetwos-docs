@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Fumadocs generated collection index
+.source/
+
+# Generated API reference (built from the external canonical contract or
+# the explicitly-enabled scaffold fixture). Never hand-maintain these files.
+content/docs/api-reference/
+
+# local contract drop-in (external canonical input; do not commit)
+openapi/contract.json
+openapi/ninetwos-public.openapi.json
+
+# local env files
+.env
+.env.*
+!.env.example
+
+# reports (generated evidence)
+reports/
+
+# Terraform (prepared, not applied)
+.terraform/
+*.tfstate
+*.tfstate.backup
+terraform.tfvars
+.terraform.tfstate.lock.info
+
+# misc
+.DS_Store
+*.log
+.tmp-generated*/
+.tmp-openapi-check/

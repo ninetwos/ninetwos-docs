@@ -1,0 +1,26 @@
+---
+title: cURL basics
+description: Minimal cURL examples for models and chat completions.
+---
+
+## List models
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/models" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY"
+```
+
+## Chat completion with idempotency key
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: cookbook-curl-001" \
+  -d '{
+    "model": "your-model-id",
+    "messages": [{"role": "user", "content": "Hello"}],n    "stream": false
+  }'
+```
+
+The same script is available at `examples/curl/chat.sh`.

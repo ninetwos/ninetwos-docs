@@ -1,0 +1,98 @@
+variable "project" {
+  description = "Project name used in resource names and tags."
+  type        = string
+  default     = "ninetwos-docs"
+}
+
+variable "environment" {
+  description = "Deployment environment name."
+  type        = string
+  default     = "production"
+}
+
+variable "aws_region" {
+  description = "AWS region for S3 and CloudFront resources."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "domain_name" {
+  description = "Public documentation hostname. Replace the placeholder before use."
+  type        = string
+  default     = "docs.example.invalid"
+
+  validation {
+    condition     = !endswith(var.domain_name, ".invalid")
+    error_message = "Replace the .invalid placeholder domain with a real hostname before applying."
+  }
+}
+
+variable "hosted_zone_id" {
+  description = "Route 53 hosted zone ID for domain_name. Replace the placeholder before use."
+  type        = string
+  default     = "Z000000000000000000000"
+
+  validation {
+    condition     = can(regex("^Z[A-Z0-9]{6,}$", var.hosted_zone_id)) && var.hosted_zone_id != "Z000000000000000000000"
+    error_message = "Set a real Route 53 hosted zone ID before applying."
+  }
+}
+
+variable "bucket_name" {
+  description = "Globally unique private S3 bucket name. Replace the placeholder before use."
+  type        = string
+  default     = "ninetwos-docs-placeholder-000000000000"
+}
+
+variable "github_org" {
+  description = "GitHub organization that owns the repository."
+  type        = string
+  default     = "ninetwos"
+}
+
+variable "github_repo" {
+  description = "GitHub repository name."
+  type        = string
+  default     = "ninetwos-docs"
+}
+
+variable "github_deploy_branch" {
+  description = "Branch allowed to assume the deployment role."
+  type        = string
+  default     = "main"
+}
+
+variable "github_environment" {
+  description = "GitHub Actions environment allowed to assume the deployment role."
+  type        = string
+  default     = "production"
+}
+
+variable "create_github_oidc_provider" {
+  description = "Create the GitHub Actions OIDC provider. Set false if the account already has one."
+  type        = bool
+  default     = true
+}
+
+variable "github_oidc_provider_arn" {
+  description = "Existing GitHub OIDC provider ARN. Required when create_github_oidc_provider is false."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.create_github_oidc_provider || var.github_oidc_provider_arn != ""
+    error_message = "Provide github_oidc_provider_arn when create_github_oidc_provider is false."
+  }
+}
+
+variable "github_oidc_thumbprint" {
+  description = "GitHub Actions OIDC TLS thumbprint. Verify against current GitHub/AWS guidance before applying."
+  type        = string
+  default     = "6938fd4d98bab03faadb97b34396831e3780aea1"
+}
+
+variable "price_class" {
+  description = "CloudFront price class."
+  type        = string
+  default     = "PriceClass_100"
+}

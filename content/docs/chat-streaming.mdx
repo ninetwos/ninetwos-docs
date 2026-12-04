@@ -1,0 +1,76 @@
+---
+title: Chat and streaming
+description: Chat completion requests, SSE streaming, and stream recovery.
+---
+
+## Non-streaming request
+
+```bash
+curl -sS "$NINETWOS_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "your-model-id",
+    "messages": [{"role": "user", "content": "Summarize this ticket"}]
+  }'
+```
+
+## Streaming request
+
+Set `stream` to `true`. The response is a sequence of server-sent events. Read
+the stream incrementally instead of buffering the entire body.
+
+```js
+const response = await fetch(`${process.env.NINETWOS_BASE_URL}/chat/completions`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.NINETWOS_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'your-model-id',
+    messages: [{ role: 'user', content: 'Write a haiku about retries' }],
+    stream: true,
+  }),
+});
+
+if (!response.ok || !response.body) {
+  throw new Error(`Request failed: ${response.status}`);
+}
+
+const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+let buffer = '';
+
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buffer += value;
+
+  const events = buffer.split('\n\n');
+  buffer = events.pop() ?? '';
+
+  for (const event of events) {
+    const line = event.split('\n').find((l) => l.startsWith('data:'));
+    if (!line) continue;
+    const data = line.slice(5).trim();
+    if (data === '[DONE]') break;
+    const chunk = JSON.parse(data);
+    process.stdout.write(chunk.choices?.[0]?.delta?.content ?? '');
+  }
+}
+```
+
+A runnable version is in `examples/node/stream.mjs`.
+
+## Stream recovery
+
+A dropped stream is not automatically resumable unless the canonical contract
+explicitly documents a resume token. Treat disconnects as ambiguous: the server
+may have completed the operation. Use an idempotency key on the original
+request and reconcile state before retrying. See
+[Idempotency and recovery](/docs/idempotency-recovery).
+
+<Callout type="info">
+  Chunk fields, finish reasons, and terminal events are defined by the
+  canonical contract. Do not infer unsupported OpenAI fields from this page.
+</Callout>

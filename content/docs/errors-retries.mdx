@@ -1,0 +1,67 @@
+---
+title: Errors and retries
+description: Error envelope, HTTP status handling, and backoff guidance.
+---
+
+## Error envelope
+
+Errors use a JSON envelope:
+
+```json
+{
+  "error": {
+    "message": "Human-readable description",
+    "type": "invalid_request_error",
+    "code": null
+  }
+}
+```
+
+The canonical contract defines the exact fields and enum values.
+
+## Status handling
+
+| Status | Meaning | Retry guidance |
+| --- | --- | --- |
+| `400` | Invalid request | Do not retry until the payload is fixed. |
+| `401` | Missing or invalid credentials | Do not retry; correct credentials. |
+| `403` | Permission denied | Do not retry; check access. |
+| `404` | Resource not found | Do not retry without correcting the resource. |
+| `409` | Conflict | Reconcile current state before retrying. |
+| `422` | Validation failed | Fix the request body. |
+| `429` | Rate limited | Retry after backoff; honor `Retry-After` when present. |
+| `500` | Server error | Retry with the same idempotency key when supported. |
+| `502`/`503`/`504` | Upstream or availability failure | Retry with backoff and jitter. |
+
+## Backoff with jitter
+
+```js
+async function withRetry(fn, { attempts = 5, baseMs = 250 } = {}) {
+  let lastError;
+
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      const status = error?.status;
+      const retryable =
+        status === 429 || (status >= 500 && status <= 599) || status === undefined;
+      if (!retryable || attempt === attempts - 1) throw error;
+
+      const delay = Math.min(baseMs * 2 ** attempt, 10_000);
+      const jitter = Math.floor(Math.random() * delay * 0.25);
+      await new Promise((resolve) => setTimeout(resolve, delay + jitter));
+    }
+  }
+
+  throw lastError;
+}
+```
+
+A runnable example is in `examples/node/retry.mjs`.
+
+<Callout type="warn">
+  Retrying non-idempotent operations can duplicate work. Reuse the original
+  idempotency key when the endpoint supports it; otherwise reconcile first.
+</Callout>

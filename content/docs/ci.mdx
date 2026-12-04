@@ -1,0 +1,24 @@
+---
+title: CI integration (Draft)
+description: Draft placeholder for CI/CD integration documentation.
+---
+
+<Callout type="warn" title="Draft — deployment not enabled">
+  This page is a draft placeholder. The repository CI validates build, links,
+  content, and licenses, but it does not deploy public infrastructure or
+  publish packages.
+</Callout>
+
+## Planned content
+
+- Validating documentation builds with the canonical contract.
+- Preview artifact generation and retention.
+- Contract diff checks before reference regeneration.
+- Deployment promotion gates after DE-00A integration.
+- GitHub Actions OIDC role assumption with least privilege.
+
+## Current CI behavior
+
+The scaffold CI runs `npm ci`, generates reference pages from the scaffold
+fixture, builds the static export, runs content/link/license checks, and
+uploads the `out/` directory as a workflow artifact. It never deploys.
