@@ -10,7 +10,6 @@
  *   - fixture marker cannot be used as a required canonical contract.
  */
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -24,8 +23,7 @@ import { stringify as stringifyYaml } from 'yaml';
 
 const root = process.cwd();
 const tmpRoot = path.join(root, '.tmp-openapi-check');
-const tsx = path.join(root, 'node_modules/tsx/dist/cli.mjs');
-const generator = path.join(root, 'scripts/generate-openapi.mts');
+const generator = path.join(root, 'scripts/generate-openapi.mjs');
 const fixture = path.join(root, 'openapi/fixture/scaffold-fixture.json');
 
 const baseEnv = { ...process.env };
@@ -34,7 +32,7 @@ for (const key of Object.keys(baseEnv)) {
 }
 
 function run(env, label) {
-  const result = spawnSync(process.execPath, [tsx, generator], {
+  const result = spawnSync(process.execPath, [generator], {
     cwd: root,
     env: { ...baseEnv, ...env },
     encoding: 'utf8',

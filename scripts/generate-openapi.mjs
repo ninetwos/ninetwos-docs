@@ -42,17 +42,12 @@ const outDir = path.resolve(
 const requireCanonical = process.env.NINETWOS_REQUIRE_CANONICAL_CONTRACT === '1';
 const allowFixture = process.env.NINETWOS_ALLOW_FIXTURE_CONTRACT === '1';
 
-type ContractSource = {
-  kind: 'canonical' | 'fixture';
-  path: string;
-};
-
-function fail(message: string): never {
+function fail(message) {
   console.error(`\n[openapi] ERROR: ${message}\n`);
   process.exit(1);
 }
 
-function resolveContract(): ContractSource {
+function resolveContract() {
   const fromEnv = process.env.NINETWOS_OPENAPI_CONTRACT?.trim();
 
   if (fromEnv) {
@@ -98,14 +93,14 @@ function resolveContract(): ContractSource {
   );
 }
 
-function readDocument(filePath: string): Record<string, unknown> {
+function readDocument(filePath) {
   const raw = readFileSync(filePath, 'utf8');
   const ext = path.extname(filePath).toLowerCase();
   try {
     if (ext === '.yaml' || ext === '.yml') {
-      return parseYaml(raw) as Record<string, unknown>;
+      return parseYaml(raw);
     }
-    return JSON.parse(raw) as Record<string, unknown>;
+    return JSON.parse(raw);
   } catch (error) {
     fail(
       `Failed to parse OpenAPI contract at ${filePath}: ${
@@ -115,16 +110,11 @@ function readDocument(filePath: string): Record<string, unknown> {
   }
 }
 
-function escapeMdxText(value: string): string {
+function escapeMdxText(value) {
   return value.replace(/</g, '&lt;').replace(/\{/g, '&#123;');
 }
 
-function buildIndexPage(options: {
-  isFixture: boolean;
-  title: string;
-  version: string;
-  operationCount: number;
-}): string {
+function buildIndexPage(options) {
   const { isFixture, title, version, operationCount } = options;
 
   const notice = isFixture
@@ -160,7 +150,7 @@ steps.
 async function main() {
   const source = resolveContract();
   const document = readDocument(source.path);
-  const info = (document.info ?? {}) as { title?: string; version?: string };
+  const info = document.info ?? {};
   const title = info.title ?? 'NineTwos API';
   const version = info.version ?? 'unknown';
   const fixtureMarker = document['x-ninetwos-scaffold-fixture'] === true;
@@ -192,7 +182,7 @@ async function main() {
     },
   });
 
-  const generatedFiles: string[] = [];
+  const generatedFiles = [];
 
   await generateFiles({
     input: openapi,

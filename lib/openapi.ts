@@ -4,7 +4,7 @@ import { createOpenAPI } from 'fumadocs-openapi/server';
 
 /**
  * Resolve the same external canonical contract used by
- * scripts/generate-openapi.mts. The generator validates the contract before
+ * scripts/generate-openapi.mjs. The generator validates the contract before
  * `next build` runs; this module only loads it for build-time rendering.
  */
 function resolveContractPath(): string {

@@ -26,6 +26,10 @@ The contract is fetched/cloned separately and consumed through
 in this repository. Generated files under `content/docs/api-reference/` are
 gitignored.
 
+The generator is plain ESM JavaScript (`scripts/generate-openapi.mjs`) run
+directly by Node. It intentionally avoids TypeScript loaders so Node 22 CI uses
+the same module resolution path as a plain Node import.
+
 ```bash
 # Example local layout (clone is read-only for docs work).
 git clone --branch de-00a/public-api-contract \
@@ -55,7 +59,7 @@ Verified against the npm registry and a clean install on 2026-12-04:
 
 `@orama/core` is **not installed**. Fumadocs lists it as an optional peer for
 its Orama adapter, but this project uses the FlexSearch adapter only. The
-license audit walks all 321 installed packages (including transitive
+license audit walks all 319 installed packages (including transitive
 dependencies) and fails on AGPL/SSPL/GPL/Commons-Clause or any Orama package.
 Two weak-copyleft licenses are explicitly allowlisted:
 
@@ -67,7 +71,7 @@ Evidence is written to `reports/license-report.json`.
 
 ## Requirements
 
-- Node.js 20.9+ (verified with Node 24.22.2).
+- Node.js 20.9+ (verified with Node 22.23.5 and Node 24.22.2).
 - npm 11+ (verified with npm 11.19.1).
 - No AWS credentials are needed for local build or validation.
 
@@ -203,17 +207,17 @@ placeholder replacement checklist.
 
 ## Evidence (local verification)
 
-Recorded on 2026-12-04 with Node `v24.22.2` / npm `11.19.1`:
+Recorded on 2026-12-04 with Node `v22.23.5` / npm `11.19.1` (also checked with Node `v24.22.2`):
 
 - Canonical contract: `ninetwos/ninetwos-platform@a217bca27ff9e390c8ea3bb7d5e6676ece681e8a`,
   `docs/api/openapi.yaml` (version `0.5.0`, 5 operations).
-- `npm ci`: clean install completed successfully (321 packages).
+- `npm ci`: clean install completed successfully (319 packages).
 - `NINETWOS_OPENAPI_CONTRACT=../de-00a-contract/docs/api/openapi.yaml npm run build:production`:
   succeeded; generated reference labelled canonical, not fixture.
 - `npm test` with the canonical contract: passed (7 OpenAPI scenarios,
   16 required content pages, 4 draft pages, internal links, canonical labels).
-- `npm run check:licenses`: passed for 321 installed packages; no Orama
-  packages; license counts: MIT 297, Apache-2.0 9, ISC 7, MPL-2.0 2,
+- `npm run check:licenses`: passed for 319 installed packages; no Orama
+  packages; license counts: MIT 295, Apache-2.0 9, ISC 7, MPL-2.0 2,
   BSD-3-Clause 2, LGPL-3.0-or-later 1, CC-BY-4.0 1, BlueOak-1.0.0 1, 0BSD 1.
 - `npm run typecheck`: passed (`tsc --noEmit`).
 - Static output: `out/` (16 MB), including 22 documentation `index.html`

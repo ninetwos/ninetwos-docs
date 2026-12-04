@@ -8,7 +8,7 @@
     "node": ">=20.9.0"
   },
   "scripts": {
-    "generate:openapi": "tsx scripts/generate-openapi.mts",
+    "generate:openapi": "node scripts/generate-openapi.mjs",
     "predev": "npm run generate:openapi",
     "dev": "next dev",
     "dev:scaffold": "NINETWOS_ALLOW_FIXTURE_CONTRACT=1 npm run dev",
@@ -48,7 +48,6 @@
     "@types/react-dom": "19.2.3",
     "postcss": "8.5.15",
     "tailwindcss": "4.3.0",
-    "tsx": "4.23.0",
     "typescript": "6.0.3"
   }
 }
