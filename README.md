@@ -57,14 +57,19 @@ Verified against the npm registry and a clean install on 2026-12-04:
 | `fumadocs-mdx` | 15.6.5 | MIT | Build-time MDX collection |
 | `fumadocs-openapi` | 12.6.10 | MIT | Build-time reference generation |
 | `flexsearch` | 0.8.212 | Apache-2.0 | Static client-side search index |
-| `zod` | 4.4.3 | MIT | Fumadocs peer requirement |
+| `zod` | 4.6.7 | MIT | Fumadocs peer requirement (`^4.6.7`) |
 | `yaml` | 2.9.1 | ISC | JSON/YAML contract parsing |
 | `tailwindcss` | 4.3.0 | MIT | Build-time styling |
+| `postcss` | 8.5.34 | MIT | Direct dependency + override for transitive copies |
 | `typescript` | 6.0.3 | Apache-2.0 | Type checking |
+
+`postcss` is declared directly and pinned through npm `overrides` so Next's
+transitive copy also resolves to the fixed release. `npm audit` reports zero
+vulnerabilities (including zero high/critical) after the update.
 
 `@orama/core` is **not installed**. Fumadocs lists it as an optional peer for
 its Orama adapter, but this project uses the FlexSearch adapter only. The
-license audit walks all 319 installed packages (including transitive
+license audit walks all 317 installed packages (including transitive
 dependencies) and fails on AGPL/SSPL/GPL/Commons-Clause or any Orama package.
 Two weak-copyleft licenses are explicitly allowlisted:
 
@@ -222,13 +227,14 @@ Recorded on 2026-12-04 with Node `v22.23.5` / npm `11.19.1` (also checked with N
 
 - Canonical contract: `ninetwos/ninetwos-platform@4103ec16519fedafaad0cc4b12b09277c2a4e5a9`,
   `docs/api/openapi.yaml` (version `0.5.0`, 5 operations).
-- `npm ci`: clean install completed successfully (319 packages).
+- `npm ci`: clean install completed successfully (317 packages).
+- `npm audit`: 0 vulnerabilities (0 high, 0 critical).
 - `NINETWOS_OPENAPI_CONTRACT=../de-00a-contract/docs/api/openapi.yaml npm run build:production`:
   succeeded; generated reference labelled canonical, not fixture.
 - `npm test` with the canonical contract: passed (7 OpenAPI scenarios,
   16 required content pages, 4 draft pages, internal links, canonical labels).
 - `npm run check:licenses`: 11 regression tests passed, then the audit passed
-  for 319 installed packages; no Orama packages; license counts: MIT 295, Apache-2.0 9, ISC 7, MPL-2.0 2,
+  for 317 installed packages; no Orama packages; license counts: MIT 293, Apache-2.0 9, ISC 7, MPL-2.0 2,
   BSD-3-Clause 2, LGPL-3.0-or-later 1, CC-BY-4.0 1, BlueOak-1.0.0 1, 0BSD 1.
 - `npm run typecheck`: passed (`tsc --noEmit`).
 - Static output: `out/` (17 MB), including 22 documentation `index.html`
