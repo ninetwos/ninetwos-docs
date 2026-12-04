@@ -8,8 +8,8 @@
   },
   "servers": [
     {
-      "url": "https://api.example.invalid/v1",
-      "description": "Placeholder server for scaffold validation only"
+      "url": "https://api.ninetwos.com",
+      "description": "Canonical origin placeholder for scaffold validation only"
     }
   ],
   "security": [

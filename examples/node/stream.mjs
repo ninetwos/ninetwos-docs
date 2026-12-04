@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 // Stream a chat completion using only Node.js built-ins.
-const baseUrl = process.env.NINETWOS_BASE_URL;
-const apiKey = process.env.NINETWOS_API_KEY;
-const model = process.env.NINETWOS_MODEL ?? 'your-model-id';
+import { randomUUID } from 'node:crypto';
 
-if (!baseUrl || !apiKey) {
-  console.error('Set NINETWOS_BASE_URL and NINETWOS_API_KEY.');
+const baseUrl = process.env.NINETWOS_BASE_URL ?? 'https://api.ninetwos.com/v1';
+const apiKey = process.env.NINETWOS_API_KEY;
+const model = process.env.NINETWOS_MODEL ?? 'zuv-0.5';
+const maxCompletionTokens = Number(
+  process.env.NINETWOS_MAX_COMPLETION_TOKENS ?? '256',
+);
+const idempotencyKey = randomUUID();
+
+if (!apiKey) {
+  console.error('Set NINETWOS_API_KEY.');
   process.exit(1);
 }
 
@@ -14,45 +20,71 @@ const response = await fetch(`${baseUrl}/chat/completions`, {
   headers: {
     Authorization: `Bearer ${apiKey}`,
     'Content-Type': 'application/json',
-    'Idempotency-Key': `stream-${Date.now()}`,
+    'Idempotency-Key': idempotencyKey,
   },
   body: JSON.stringify({
     model,
     messages: [{ role: 'user', content: 'Write a haiku about retries' }],
+    max_completion_tokens: maxCompletionTokens,
     stream: true,
+    stream_options: { include_usage: true },
   }),
 });
 
+const requestId = response.headers.get('x-request-id');
+
 if (!response.ok || !response.body) {
-  const body = await response.text().catch(() => '');
-  console.error(`Request failed: ${response.status} ${body}`);
+  const body = await response.json().catch(() => null);
+  console.error('Request failed', response.status, body ?? '');
   process.exit(1);
 }
 
 const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
 let buffer = '';
+let sawTerminalMarker = false;
 
 while (true) {
   const { value, done } = await reader.read();
   if (done) break;
   buffer += value;
 
-  const events = buffer.split('\n\n');
-  buffer = events.pop() ?? '';
+  const frames = buffer.split('\n\n');
+  buffer = frames.pop() ?? '';
 
-  for (const event of events) {
-    const dataLine = event
+  for (const frame of frames) {
+    const dataLine = frame
       .split('\n')
       .find((line) => line.startsWith('data:'));
     if (!dataLine) continue;
 
     const data = dataLine.slice(5).trim();
     if (data === '[DONE]') {
-      process.stdout.write('\n');
-      process.exit(0);
+      sawTerminalMarker = true;
+      break;
     }
 
-    const chunk = JSON.parse(data);
-    process.stdout.write(chunk.choices?.[0]?.delta?.content ?? '');
+    const event = JSON.parse(data);
+    if (event.usage) {
+      console.error('\nusage', event.usage);
+      continue;
+    }
+
+    const choice = event.choices?.[0];
+    if (choice?.finish_reason) sawTerminalMarker = true;
+
+    // reasoning_content is an unstable backend passthrough; only content is
+    // accumulated/rendered here.
+    process.stdout.write(choice?.delta?.content ?? '');
   }
+}
+
+process.stdout.write('\n');
+
+if (!sawTerminalMarker) {
+  console.error(
+    'Stream ended without finish_reason or [DONE]. Recover with the same ' +
+      'Idempotency-Key and payload, or poll GET /v1/requests/{id}.',
+    { idempotencyKey, requestId },
+  );
+  process.exit(2);
 }

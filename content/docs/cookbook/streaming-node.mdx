@@ -12,11 +12,15 @@ node examples/node/stream.mjs
 
 Key behaviors demonstrated:
 
-- Reads the response body incrementally.
-- Splits SSE frames on blank lines.
-- Stops at the terminal `[DONE]` marker.
-- Prints only the documented delta content field.
-- Fails clearly on non-2xx responses.
+- Sends the required `Idempotency-Key` and `max_completion_tokens`.
+- Uses strict `stream_options: { include_usage: true }`.
+- Captures `X-Request-Id` from response headers.
+- Reads the response body incrementally and splits SSE frames on blank lines.
+- Handles `ChatCompletionChunk`, `UsageEvent`, and `[DONE]`.
+- Treats `finish_reason` or `[DONE]` as terminal markers; a transport EOF is
+  not terminal.
+- Renders only `delta.content`; `delta.reasoning_content` is an unstable
+  backend passthrough and is not accumulated by the gateway.
 
 See [Chat and streaming](/docs/chat-streaming) for the full source and
 recovery guidance.

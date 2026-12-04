@@ -1,31 +1,45 @@
 ---
 title: Quickstart
-description: Make a first request using placeholder endpoints and credentials.
+description: Make a first request against the canonical NineTwos public API.
 ---
-
-<Callout type="warn" title="Placeholder values">
-  Replace `https://api.example.invalid/v1` and the example model ID with values
-  from your NineTwos environment. The canonical operation details are in the
-  generated API reference.
-</Callout>
 
 ## 1. Set credentials
 
 ```bash
-export NINETWOS_API_KEY="nt_test_placeholder"
-export NINETWOS_BASE_URL="https://api.example.invalid/v1"
+export NINETWOS_API_KEY="ntw_replace_with_your_project_api_key"
+export NINETWOS_BASE_URL="https://api.ninetwos.com/v1"
 ```
 
-## 2. List available models
+Keys are project-scoped bearer tokens. They carry operation scopes and a model
+allowlist; they are not browser session tokens. See
+[Authentication](/docs/authentication).
+
+## 2. Discover models and capabilities
 
 ```bash
 curl -sS "$NINETWOS_BASE_URL/models" \
   -H "Authorization: Bearer $NINETWOS_API_KEY"
 ```
 
-Use a model ID returned by this endpoint in subsequent requests.
+`GET /v1/models` is the availability authority. An empty `data` array is a
+valid response when no model is publicly discoverable for the project.
+
+Use the returned model ID and capability values rather than hardcoding limits:
+
+```bash
+export NINETWOS_MODEL="zuv-0.5"
+```
+
+The model's `capabilities.limits.max_output_tokens.recommended` and
+`capabilities.limits.context_window.effective` values are the safe client-side
+starting points. They are dynamic and profile/serving-dependent; they are not
+protocol constants.
 
 ## 3. Create a chat completion
+
+`Idempotency-Key` is required on every chat completion request, including
+streaming requests. Use a unique key per logical operation and reuse it only
+with the identical payload.
 
 ```bash
 curl -sS "$NINETWOS_BASE_URL/chat/completions" \
@@ -33,22 +47,31 @@ curl -sS "$NINETWOS_BASE_URL/chat/completions" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: quickstart-001" \
   -d '{
-    "model": "your-model-id",
+    "model": "zuv-0.5",
     "messages": [
       {"role": "user", "content": "Hello from the NineTwos quickstart"}
     ],
+    "max_completion_tokens": 256,
     "stream": false
   }'
 ```
 
+`max_completion_tokens` is canonical. `max_tokens` is accepted as a
+compatibility alias for OpenAI editor clients. The response `id` is the
+gateway execution UUID; use it with `GET /v1/requests/{id}` for recovery.
+
 ## 4. Stream the response
 
-Set `"stream": true` and consume the response as server-sent events. See
-[Chat and streaming](/docs/chat-streaming) for a complete Node.js example.
+Set `"stream": true` and consume the response as server-sent events. The
+response includes an `X-Request-Id` header. Only `data: [DONE]` after
+settlement is a successful terminal marker; a transport EOF is not.
+
+See [Chat and streaming](/docs/chat-streaming) for a complete Node.js example.
 
 ## Next steps
 
 - [Authentication](/docs/authentication)
+- [Models and dynamic capabilities](/docs/models)
 - [Errors and retries](/docs/errors-retries)
 - [Idempotency and recovery](/docs/idempotency-recovery)
 - [OpenAI compatibility levels](/docs/openai-compatibility)

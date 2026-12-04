@@ -1,6 +1,6 @@
 ---
 title: Retries with backoff
-description: Runnable retry example with exponential backoff and jitter.
+description: Runnable coded-error retry example with a stable idempotency key.
 ---
 
 The complete example is `examples/node/retry.mjs` in this repository.
@@ -11,11 +11,14 @@ node examples/node/retry.mjs
 
 Key behaviors demonstrated:
 
-- Retries `429` and `5xx` responses.
-- Uses exponential backoff capped at 10 seconds with jitter.
-- Does not retry `400`, `401`, `403`, or `404`.
-- Reuses one idempotency key across retries of the same logical request.
-- Stops after a bounded number of attempts.
+- Branches on the coded `error.code` envelope.
+- Retries only retryable codes (`same_key_after_delay` class).
+- Honours `Retry-After` when present; otherwise uses exponential backoff with
+  jitter capped at 10 seconds.
+- Reuses one idempotency key and one identical payload across retries.
+- Does not retry `idempotency_conflict`, validation failures, or
+  `terminal_outcome`.
+- Surfaces `X-Request-Id` and recovery guidance for uncertain outcomes.
 
-See [Errors and retries](/docs/errors-retries) for the full source and status
-table.
+See [Errors and retries](/docs/errors-retries) for the full source and
+[Idempotency and recovery](/docs/idempotency-recovery) for no-ID recovery.

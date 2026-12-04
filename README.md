@@ -1,14 +1,39 @@
 # NineTwos Docs
 
-Static documentation scaffold for NineTwos, built with Next.js, Fumadocs, and
-FlexSearch. It produces a fully static `out/` directory and requires no
+Static documentation for the NineTwos public API, built with Next.js, Fumadocs,
+and FlexSearch. It produces a fully static `out/` directory and requires no
 persistent Node server, database, or hosted search service.
 
-> **Status:** DE-02 scaffold. Narrative pages use placeholder hosts. The API
-> reference is generated from the DE-00A canonical public contract when it is
-> supplied; a clearly marked test fixture validates the pipeline in this
-> repository. No production infrastructure is deployed and no packages are
-> published.
+> **Status:** DE-02 canonical integration. The API reference is generated from
+> the DE-00A canonical public contract. Narrative pages target the canonical
+> origin `https://api.ninetwos.com`. No production infrastructure is deployed
+> and no packages are published.
+
+## Canonical contract source
+
+There is exactly one production contract input:
+
+| Field | Value |
+| --- | --- |
+| Repository | `ninetwos/ninetwos-platform` |
+| Branch | `de-00a/public-api-contract` |
+| Commit | `a217bca27ff9e390c8ea3bb7d5e6676ece681e8a` |
+| Contract | `docs/api/openapi.yaml` |
+| Companion fixtures | `docs/api/fixtures/*.json` (owned by DE-00A) |
+
+The contract is fetched/cloned separately and consumed through
+`NINETWOS_OPENAPI_CONTRACT`. It is **not vendored, copied, or hand-maintained**
+in this repository. Generated files under `content/docs/api-reference/` are
+gitignored.
+
+```bash
+# Example local layout (clone is read-only for docs work).
+git clone --branch de-00a/public-api-contract \
+  https://github.com/ninetwos/ninetwos-platform.git ../de-00a-contract
+git -C ../de-00a-contract checkout a217bca27ff9e390c8ea3bb7d5e6676ece681e8a
+
+export NINETWOS_OPENAPI_CONTRACT="$PWD/../de-00a-contract/docs/api/openapi.yaml"
+```
 
 ## Verified stack
 
@@ -50,14 +75,26 @@ Evidence is written to `reports/license-report.json`.
 
 ```bash
 npm ci
-npm run dev:scaffold
+export NINETWOS_OPENAPI_CONTRACT="$PWD/../de-00a-contract/docs/api/openapi.yaml"
+npm run dev
 ```
 
-Open http://localhost:3000. `dev:scaffold` explicitly enables the test
-fixture. Plain `npm run dev` requires a canonical contract, just like a
-production build.
+Open http://localhost:3000. For scaffold-only validation without the canonical
+clone, use `npm run dev:scaffold`, which explicitly enables the test fixture.
 
 ## Build
+
+### Canonical production build
+
+```bash
+export NINETWOS_OPENAPI_CONTRACT="$PWD/../de-00a-contract/docs/api/openapi.yaml"
+npm run build:production
+```
+
+`build:production` sets `NINETWOS_REQUIRE_CANONICAL_CONTRACT=1`. It fails if
+the contract is absent or if the document is marked as the scaffold fixture.
+The generated reference contains the canonical title/version and the
+"Generated from the canonical contract" label.
 
 ### Scaffold validation (fixture)
 
@@ -67,17 +104,9 @@ npm run build:scaffold
 ```
 
 This sets `NINETWOS_ALLOW_FIXTURE_CONTRACT=1`, generates reference pages from
-`openapi/fixture/scaffold-fixture.json`, and exports the site to `out/`.
-
-### Canonical contract build
-
-```bash
-NINETWOS_OPENAPI_CONTRACT=/absolute/path/to/de-00a-contract.json \
-  npm run build:production
-```
-
-`build:production` sets `NINETWOS_REQUIRE_CANONICAL_CONTRACT=1`. It fails if
-the contract is absent or if the document is marked as the scaffold fixture.
+`openapi/fixture/scaffold-fixture.json`, and exports the site to `out/`. The
+fixture is used only to validate the pipeline in CI; it must never be deployed
+as production API documentation.
 
 ### Contract resolution order
 
@@ -93,7 +122,7 @@ must never be hand-edited.
 ## Preview the static export
 
 ```bash
-npm run build:scaffold
+npm run build:production   # or build:scaffold
 npm run preview
 ```
 
@@ -103,14 +132,18 @@ be used; no Node runtime is required in production.
 ## Tests and checks
 
 ```bash
-npm test              # OpenAPI pipeline (7 scenarios), content, internal links
+npm test               # OpenAPI pipeline (7 scenarios), content, internal links
 npm run check:licenses # transitive license + Orama absence audit
 npm run typecheck      # TypeScript
 npm run test:all       # all of the above
 ```
 
-`npm test` regenerates the fixture reference first (`pretest`). The OpenAPI
-pipeline tests verify:
+`npm test` regenerates reference pages first (`pretest`). With
+`NINETWOS_OPENAPI_CONTRACT` set and `NINETWOS_REQUIRE_CANONICAL_CONTRACT=1`,
+content checks also assert that generated reference labels are canonical, not
+fixture.
+
+The OpenAPI pipeline tests verify:
 
 1. No contract and no fixture opt-in fails.
 2. `NINETWOS_REQUIRE_CANONICAL_CONTRACT=1` fails when the contract is absent.
@@ -120,28 +153,22 @@ pipeline tests verify:
 6. A fixture-marked document is rejected in required-canonical mode.
 7. An env path pointing to a missing file fails.
 
-## DE-00A integration steps
+## Updating the canonical contract
 
-1. Obtain the canonical public contract artifact from DE-00A. Do not
-   hand-maintain a second production specification in this repository.
-2. Make it available to the build as a file path:
-   - Local/CI: set `NINETWOS_OPENAPI_CONTRACT=/path/to/contract.json` (or
-     `.yaml`/`.yml`), or place it at `openapi/ninetwos-public.openapi.json`
-     (gitignored).
-   - CI checkout: fetch the contract from its owning repository/artifact
-     store before `npm run build`; do not commit it here.
+1. Fetch the new DE-00A commit in the separate clone. Do not modify that clone
+   from docs work and do not copy the spec into this repository.
+2. Point `NINETWOS_OPENAPI_CONTRACT` at the new `docs/api/openapi.yaml`.
 3. Run `npm run build:production`. The prebuild step regenerates
    `content/docs/api-reference/` from that single input.
-4. Review generated operation pages and update the per-operation levels in
-   `content/docs/openai-compatibility.mdx`. Do not claim full OpenAI parity;
-   unlisted surfaces remain "not claimed".
-5. Run `npm test`, `npm run check:licenses`, and `npm run typecheck`.
-6. Archive `out/` as the deployment artifact. Infrastructure deployment is a
+4. Verify the generated reference is labelled canonical and review the
+   operation pages.
+5. Update narrative pages if the contract changes error codes, recovery
+   semantics, capability fields, or compatibility boundaries. Keep
+   per-operation levels in `content/docs/openai-compatibility.mdx` accurate;
+   never claim full OpenAI parity.
+6. Run `npm test`, `npm run check:licenses`, and `npm run typecheck`.
+7. Archive `out/` as the deployment artifact. Infrastructure deployment is a
    separate, explicitly approved step (see `iac/terraform/README.md`).
-
-The generated reference includes a canonical-contract callout when the input
-is not fixture-marked. If the canonical contract should carry a version or
-title, ensure its `info.title` and `info.version` are set.
 
 ## Repository layout
 
@@ -153,10 +180,10 @@ components/               Search dialog, MDX, OpenAPI renderers
 content/docs/             Guides, drafts, cookbook, generated api-reference/
 examples/                 Runnable cookbook examples (same repo)
 lib/                      Source loader and contract-backed OpenAPI server
-openapi/fixture/          TEST FIXTURE ONLY
+openapi/fixture/          TEST FIXTURE ONLY (not the canonical contract)
 scripts/                  Generator and validation scripts
 iac/terraform/            Prepared AWS static hosting (not applied)
-.github/workflows/        CI/deploy definitions (see CI note below)
+.github/workflows/        CI/deploy definitions (separate local-only commit)
 ```
 
 ## CI note
@@ -178,16 +205,28 @@ placeholder replacement checklist.
 
 Recorded on 2026-12-04 with Node `v24.22.2` / npm `11.19.1`:
 
-- `npm ci`: clean install completed successfully.
-- `npm run build:scaffold`: succeeded; Next.js 16.5.0 static export.
-- Static output: `out/` (19 documentation HTML pages plus the home page, 404,
-  and the static search index at `out/api/search`).
-- `npm test`: passed (7 OpenAPI scenarios, 16 required content pages, 4 draft
-  pages, internal links).
+- Canonical contract: `ninetwos/ninetwos-platform@a217bca27ff9e390c8ea3bb7d5e6676ece681e8a`,
+  `docs/api/openapi.yaml` (version `0.5.0`, 5 operations).
+- `npm ci`: clean install completed successfully (321 packages).
+- `NINETWOS_OPENAPI_CONTRACT=../de-00a-contract/docs/api/openapi.yaml npm run build:production`:
+  succeeded; generated reference labelled canonical, not fixture.
+- `npm test` with the canonical contract: passed (7 OpenAPI scenarios,
+  16 required content pages, 4 draft pages, internal links, canonical labels).
 - `npm run check:licenses`: passed for 321 installed packages; no Orama
   packages; license counts: MIT 297, Apache-2.0 9, ISC 7, MPL-2.0 2,
   BSD-3-Clause 2, LGPL-3.0-or-later 1, CC-BY-4.0 1, BlueOak-1.0.0 1, 0BSD 1.
 - `npm run typecheck`: passed (`tsc --noEmit`).
+- Static output: `out/` (16 MB), including 22 documentation `index.html`
+  pages, home, 404, and the FlexSearch index at `out/api/search`
+  (635,586 bytes).
 - Terraform 1.9.8 with AWS provider 5.100.0: `terraform fmt -recursive`
   returned no changes and `terraform validate` returned `Success! The
   configuration is valid.` No `plan` or `apply` was run.
+
+### Static output details
+
+`out/` contains 25 `index.html` files in total: 22 documentation pages plus
+home, 404, and the not-found page. The generated canonical API reference
+contains an index plus `listModels`, `createChatCompletion`, `getRequest`,
+`listUsage`, and `getStatus` operation pages. No generated page contains the
+scaffold-fixture label.

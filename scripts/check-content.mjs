@@ -57,8 +57,10 @@ const forbiddenClaims = [
   /\b100%\s+OpenAI\s+compatible\b/i,
   /\bdrop-in replacement for OpenAI\b/i,
   /\bcomplete OpenAI parity\b/i,
-  /\bfull OpenAI parity\b(?!\s+claim)/i,
 ];
+
+const contextualParityClaim = /\bfull OpenAI parity\b/i;
+const negation = /\b(no|not|never|without|instead of|rather than)\b/i;
 
 for (const page of requiredPages) {
   const file = path.join(docsDir, page);
@@ -68,6 +70,13 @@ for (const page of requiredPages) {
     if (pattern.test(content)) {
       failures.push(
         `Unsupported compatibility claim matched ${pattern} in content/docs/${page}`,
+      );
+    }
+  }
+  for (const line of content.split('\n')) {
+    if (contextualParityClaim.test(line) && !negation.test(line)) {
+      failures.push(
+        `Unsupported full-parity claim in content/docs/${page}: ${line.trim()}`,
       );
     }
   }
@@ -86,12 +95,76 @@ if (!/L0/.test(compatibility) || !/L3/.test(compatibility)) {
   failures.push('OpenAI compatibility page must define compatibility levels.');
 }
 
+const requiredCanonicalFacts = [
+  ['idempotency-recovery.mdx', /idempotency_conflict/],
+  ['idempotency-recovery.mdx', /execution_in_progress/],
+  ['idempotency-recovery.mdx', /X-Request-Id/],
+  ['idempotency-recovery.mdx', /no public idempotency-key lookup endpoint/i],
+  ['errors-retries.mdx', /same_key_after_delay/],
+  ['errors-retries.mdx', /inference_outcome_unknown/],
+  ['errors-retries.mdx', /"error"\s*:\s*\{\s*"code"/],
+  ['models.mdx', /capabilities/],
+  ['models.mdx', /recommended/],
+  ['chat-streaming.mdx', /invalid_stream_options/],
+  ['chat-streaming.mdx', /reasoning_content/],
+  ['chat-streaming.mdx', /\[DONE\]/],
+  ['openai-compatibility.mdx', /max_completion_tokens/],
+];
+for (const [page, pattern] of requiredCanonicalFacts) {
+  const content = readFileSync(path.join(docsDir, page), 'utf8');
+  if (!pattern.test(content)) {
+    failures.push(`Missing canonical contract fact ${pattern} in ${page}`);
+  }
+}
+
+// Narrative docs/examples must not point at the retired placeholder API host
+// or hardcode dynamic limits as permanent constants.
+const narrativeFiles = [
+  ...requiredPages.map((page) => path.join(docsDir, page)),
+  path.join(root, 'README.md'),
+  path.join(root, 'examples/README.md'),
+  path.join(root, 'examples/curl/chat.sh'),
+  path.join(root, 'examples/node/stream.mjs'),
+  path.join(root, 'examples/node/retry.mjs'),
+];
+for (const file of narrativeFiles) {
+  if (!existsSync(file)) continue;
+  const content = readFileSync(file, 'utf8');
+  if (/api\.example\.invalid/i.test(content)) {
+    failures.push(
+      `Stale placeholder API host in ${path.relative(root, file)}`,
+    );
+  }
+  if (/\b(?:4096|8192|512)\b/.test(content)) {
+    failures.push(
+      `Hardcoded dynamic limit in ${path.relative(root, file)}; use capability discovery instead`,
+    );
+  }
+}
+
 const fixture = readFileSync(
   path.join(root, 'openapi/fixture/scaffold-fixture.json'),
   'utf8',
 );
 if (!/"x-ninetwos-scaffold-fixture":\s*true/.test(fixture)) {
   failures.push('Scaffold fixture must be explicitly marked as a fixture.');
+}
+
+// When a canonical build is requested, the generated reference must carry
+// canonical labels, never fixture labels.
+if (process.env.NINETWOS_REQUIRE_CANONICAL_CONTRACT === '1') {
+  const apiIndex = path.join(docsDir, 'api-reference/index.mdx');
+  if (!existsSync(apiIndex)) {
+    failures.push('Canonical API reference index was not generated.');
+  } else {
+    const content = readFileSync(apiIndex, 'utf8');
+    if (!/Generated from the canonical contract/.test(content)) {
+      failures.push('Generated API reference is not labelled canonical.');
+    }
+    if (/Scaffold fixture/i.test(content)) {
+      failures.push('Generated API reference is incorrectly labelled fixture.');
+    }
+  }
 }
 
 if (failures.length > 0) {

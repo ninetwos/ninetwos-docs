@@ -12,11 +12,13 @@ description: Draft placeholder for SDK documentation. No SDK is published by thi
 ## Planned content
 
 - Supported language packages and versions.
-- Installation and configuration with `NINETWOS_BASE_URL` and
-  `NINETWOS_API_KEY`.
+- Installation and configuration with `NINETWOS_BASE_URL=https://api.ninetwos.com/v1`
+  and `NINETWOS_API_KEY`.
 - Per-operation compatibility level, with links to the generated API
   reference.
-- Retry, idempotency, and streaming helpers.
+- Retry, idempotency-key, and streaming helpers that preserve same-key
+  recovery semantics.
+- Dynamic capability discovery instead of hardcoded limits.
 - A versioned support policy.
 
 ## Interim guidance
@@ -24,4 +26,4 @@ description: Draft placeholder for SDK documentation. No SDK is published by thi
 Use the HTTP examples in the [quickstart](/docs/quickstart) and
 [cookbook](/docs/cookbook). If an OpenAI SDK is used, follow the boundaries in
 [OpenAI compatibility levels](/docs/openai-compatibility); do not assume full
-parity.
+parity or rely on SDK retry defaults for idempotency.

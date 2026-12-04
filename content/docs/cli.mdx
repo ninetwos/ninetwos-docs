@@ -13,13 +13,15 @@ description: Draft placeholder for CLI documentation. No CLI is published by thi
 
 - Installation channels and checksum verification.
 - `ninetwos auth login` and environment-based credentials.
-- `ninetwos models list` and `ninetwos chat` examples.
+- `ninetwos models list` and `ninetwos chat` examples using
+  `https://api.ninetwos.com/v1`.
 - Machine-readable output, exit codes, and idempotency-key handling.
-- Shell completion and CI usage.
+- Dynamic capability discovery and shell completion.
+- CI usage.
 
 ## Illustrative shape only
 
 ```bash
 # Illustrative only; this command is not available from this repository.
-ninetwos chat --model your-model-id --message "Hello"
+ninetwos chat --model zuv-0.5 --message "Hello"
 ```

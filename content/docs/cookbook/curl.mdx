@@ -18,9 +18,16 @@ curl -sS "$NINETWOS_BASE_URL/chat/completions" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: cookbook-curl-001" \
   -d '{
-    "model": "your-model-id",
-    "messages": [{"role": "user", "content": "Hello"}],n    "stream": false
+    "model": "zuv-0.5",
+    "messages": [{"role": "user", "content": "Hello"}],
+    "max_completion_tokens": 256,
+    "stream": false
   }'
 ```
+
+`max_completion_tokens` is canonical; `max_tokens` is a compatibility alias.
+The same key and canonical payload replay the stored result. Reusing the key
+with a different payload returns `409 idempotency_conflict` and does not
+dispatch.
 
 The same script is available at `examples/curl/chat.sh`.

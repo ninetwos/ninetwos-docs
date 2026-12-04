@@ -11,14 +11,19 @@ description: Draft placeholder for CI/CD integration documentation.
 
 ## Planned content
 
-- Validating documentation builds with the canonical contract.
+- Validating documentation builds against the DE-00A canonical contract.
 - Preview artifact generation and retention.
-- Contract diff checks before reference regeneration.
-- Deployment promotion gates after DE-00A integration.
+- Contract drift checks before reference regeneration.
+- Deployment promotion gates after infrastructure approval.
 - GitHub Actions OIDC role assumption with least privilege.
 
 ## Current CI behavior
 
-The scaffold CI runs `npm ci`, generates reference pages from the scaffold
-fixture, builds the static export, runs content/link/license checks, and
-uploads the `out/` directory as a workflow artifact. It never deploys.
+The scaffold CI runs `npm ci`, validates the OpenAPI pipeline, generates the
+static export, runs content/link/license/type checks, verifies the
+production-mode missing-contract guard, and uploads `out/` as a workflow
+artifact. It never deploys.
+
+Production builds consume the external canonical contract through
+`NINETWOS_OPENAPI_CONTRACT`; CI scaffold validation may use the explicitly
+marked test fixture. Generated API reference files are never committed.

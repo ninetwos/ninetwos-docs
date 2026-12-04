@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Bearer API keys, environment variables, and credential handling.
+description: Project-scoped bearer keys, scopes, and the coded error envelope.
 ---
 
 ## Bearer API keys
@@ -8,36 +8,51 @@ description: Bearer API keys, environment variables, and credential handling.
 Send the API key in the `Authorization` header:
 
 ```http
-Authorization: Bearer $NINETWOS_API_KEY
+Authorization: Bearer ntw_...
 ```
 
-Do not put API keys in query strings, browser bundles, source control, or
-client-side applications. Use a server-side environment variable or a secrets
-manager.
+The canonical key format is `ntw_` followed by 43 base64url characters. Keys
+are project-scoped and carry operation scopes plus a model allowlist. They are
+not user session tokens and must not be used in browser bundles.
+
+## Scopes
+
+| Scope | Operations |
+| --- | --- |
+| `models:read` | `GET /v1/models` |
+| `inference:chat` | `POST /v1/chat/completions`, `GET /v1/requests/{id}`, `GET /v1/usage` |
+| `status:read` | `GET /api/v1/status` |
+
+Both the operation scope and the model entitlement/allowlist are enforced.
 
 ## Environment variables
 
 | Variable | Purpose |
 | --- | --- |
-| `NINETWOS_API_KEY` | Bearer token used for API requests. |
-| `NINETWOS_BASE_URL` | Base URL of your NineTwos deployment, for example `https://api.example.invalid/v1`. |
+| `NINETWOS_API_KEY` | Project-scoped bearer token. |
+| `NINETWOS_BASE_URL` | Canonical API base URL: `https://api.ninetwos.com/v1`. |
+| `NINETWOS_MODEL` | Public model ID, currently `zuv-0.5`. Discover availability through `/v1/models`. |
 
 ## Authentication failures
 
-A missing or invalid key returns `401 Unauthorized` with an error body. Treat
-the key as compromised if it appears in logs or a repository, and rotate it.
+All public errors use one coded envelope:
 
 ```json
 {
   "error": {
-    "message": "Invalid or missing API key",
-    "type": "authentication_error",
-    "code": null
+    "code": "invalid_key",
+    "message": "API key is malformed or unknown."
   }
 }
 ```
 
-<Callout type="info">
-  The exact error schema and authentication schemes are defined by the
-  canonical contract and rendered in the generated API reference.
+Common authentication/authorization codes include `unauthenticated`,
+`invalid_key`, `credential_expired_or_revoked`, `scope_denied`,
+`model_not_authorized`, `organization_unavailable`, and
+`project_unavailable`. See [Errors and retries](/docs/errors-retries) for retry
+classification.
+
+<Callout type="warn">
+  Treat a key as compromised if it appears in logs or source control. Rotate it
+  and update the server-side secret store; never embed it in client-side code.
 </Callout>

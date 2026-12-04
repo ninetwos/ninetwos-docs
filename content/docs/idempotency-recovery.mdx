@@ -1,37 +1,105 @@
 ---
 title: Idempotency and recovery
-description: Idempotency keys, safe retries, and ambiguous-outcome recovery.
+description: Same-key semantics, 409 distinctions, X-Request-Id, and no-ID recovery.
 ---
 
 ## Idempotency keys
 
-For operations that support idempotency, send a unique key with the request:
+`Idempotency-Key` is required on every `POST /v1/chat/completions` request,
+including streaming requests.
 
-```http
-Idempotency-Key: 7d0f2a8e-4d5a-4d2f-a0c3-6a4f0a6b9f10
+- Use 1–200 printable, non-whitespace characters with no control characters.
+- Scope uniqueness is organisation + project + key.
+- Use one key per logical operation. Reuse it only for retries of the
+  identical canonical payload.
+- A different canonical payload with the same key returns
+  `409 idempotency_conflict` and never dispatches.
+
+Blank, whitespace-only, control-character, or over-length keys are rejected
+with `400 idempotency_key_required`.
+
+## Canonical payload
+
+Idempotency is hashed after validation and normalization:
+
+- `max_completion_tokens` is canonical; `max_tokens` is a compatibility alias.
+  The same value under either spelling is the same canonical payload.
+- `max_completion_tokens` wins when both are present; conflicting values are
+  not rejected.
+- Unknown top-level fields are accepted and ignored, so they are not part of
+  the canonical payload.
+- `stream_options` accepts only `include_usage`; unknown properties are
+  rejected with `invalid_stream_options`.
+- `reasoning_effort` is part of the canonical payload.
+
+## 409 responses are not all the same
+
+| Code | Meaning | Client action |
+| --- | --- | --- |
+| `idempotency_conflict` | Same key was reused with a different canonical payload. No dispatch occurred. | Reuse the original payload, or use a new key for a genuinely new logical request. |
+| `execution_in_progress` | The same-key request is still executing. | Retry the same key after a delay, or poll `X-Request-Id` when supplied. |
+| `execution_already_processing` | Another worker owns dispatch. | Retry the same key after a delay. |
+| `terminal_outcome` | The execution reached a released/rejected terminal state. | Use a new key for a new logical request. |
+
+`execution_in_progress`, `execution_already_processing`, and
+`terminal_outcome` are distinct from `idempotency_conflict`. Never respond to
+an in-progress 409 by changing the payload or minting a new key.
+
+## Recovery headers
+
+`X-Request-Id` is the gateway execution UUID. It is returned on:
+
+- successful non-streaming responses and replays;
+- streaming response headers;
+- `409 execution_in_progress` and `409 execution_already_processing`;
+- post-reservation `429 concurrency_limit`;
+- `503 inference_unavailable` and `503 inference_outcome_unknown` when an
+  execution exists;
+- other post-admission errors associated with an execution.
+
+Use it with `GET /v1/requests/{id}`. The id must be a canonical UUID; malformed
+ids return `400 invalid_id`.
+
+## Recovery when no request id was received
+
+There is deliberately no public idempotency-key lookup endpoint. Preserving
+the key and payload is the recovery mechanism:
+
+1. Retry the **same** `Idempotency-Key` with the **identical canonical
+   payload**.
+2. If the original settled, the stored completion is replayed with `200` and
+   the same `X-Request-Id`.
+3. If it is still executing, the response is `409 execution_in_progress` with
+   `X-Request-Id`; poll `GET /v1/requests/{id}`.
+4. If it was reserved but never dispatched (for example after a concurrency
+   429), the retry resumes that reservation.
+5. If it reached a released/rejected terminal state, the response is
+   `terminal_outcome`; only then use a new key for a new logical request.
+
+```bash
+# Same key and same payload: recover an uncertain outcome.
+curl -sS "$NINETWOS_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: chat-001" \
+  -d '{
+    "model": "zuv-0.5",
+    "messages": [{"role": "user", "content": "Summarize this ticket"}],
+    "max_completion_tokens": 256
+  }'
 ```
 
-Use one key per logical operation and reuse it only when retrying the same
-operation with the same payload. Generate keys with a UUID or another
-collision-resistant identifier.
+## Terminal outcomes
 
-## Safe retry flow
+`503 inference_unavailable` is a definite pre-dispatch refusal whose
+reservation was released. Retrying the same key returns `terminal_outcome`;
+only then use a new key for a new logical request.
 
-1. Create and persist the idempotency key before the first attempt.
-2. Send the request with the key.
-3. On a network error or `5xx`, retry with the same key and payload.
-4. On a `4xx`, fix the request before retrying; do not blindly replay it.
-5. Persist the final response against the key so recovery jobs can reconcile.
+`503 inference_outcome_unknown` means the request may have reached the GPU.
+Never start a new logical request. Retry the same key to recover
+`X-Request-Id`, then poll request status.
 
-## Ambiguous outcomes
-
-A timeout does not prove the operation failed. Before issuing a new logical
-operation, check whether the original completed. If the canonical API exposes
-an operation status or lookup endpoint, use it; otherwise rely on the
-idempotency key when replaying the original request.
-
-<Callout type="warn" title="Contract-dependent behavior">
-  Key retention windows, replay response semantics, and which endpoints accept
-  idempotency keys are defined by the canonical contract. This scaffold does
-  not assert a universal retention period.
+<Callout type="warn">
+  A timeout or dropped connection does not prove failure. Never blind-restart
+  with a new key, and never change the payload to "make the retry work".
 </Callout>

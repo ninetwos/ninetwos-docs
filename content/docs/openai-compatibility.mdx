@@ -1,46 +1,86 @@
 ---
 title: OpenAI compatibility levels
-description: Explicit compatibility levels and per-surface support boundaries.
+description: Canonical compatibility boundary, supported subset, and explicit non-goals.
 ---
 
 <Callout type="warn" title="No full-parity claim">
-  NineTwos does not claim full OpenAI API parity. Compatibility is evaluated
-  per endpoint and per field against the DE-00A canonical contract. OpenAI SDKs
-  may be usable for the documented subset by overriding the base URL, but SDK
-  coverage is not a guarantee that every OpenAI resource is available.
+  NineTwos does not claim full OpenAI API parity. The canonical public contract
+  defines an OpenAI-compatible subset at the `/v1` compatibility boundary.
+  Unlisted endpoints, fields, and SDK resources are not claimed.
 </Callout>
 
-## Compatibility levels
+## Compatibility boundary
 
-| Level | Name | Definition |
+The URL major version (`/v1`) is the compatibility boundary.
+
+- Additive changes may introduce optional request/response fields, endpoints,
+  scopes, and models without a major version. Clients must ignore unknown
+  response fields and unknown SSE event fields.
+- Removing or renaming a field, changing a field type, narrowing an enum, or
+  changing idempotency/replay semantics requires a new major version or an
+  explicit migration window.
+- `max_tokens` remains a compatibility alias and will not be removed without a
+  deprecation notice. The server does not currently emit `Deprecation` or
+  `Sunset` headers.
+- Public model identity is `zuv-0.5` / `Zuv 0.5`. Response `id` is the gateway
+  execution UUID, not a backend `chatcmpl-*` id.
+
+## Levels used in this documentation
+
+| Level | Definition |
+| --- | --- |
+| L0 | Not provided or not claimed. |
+| L1 | Request/response shape documented in the canonical contract for a defined subset. |
+| L2 | L1 plus documented streaming, error, and idempotency/recovery semantics. |
+| L3 | L2 plus automated verification against a named OpenAI SDK version. No surface is currently claimed at L3. |
+
+| Surface | Level | Canonical scope |
 | --- | --- | --- |
-| L0 | Not compatible | The operation or resource is not provided. |
-| L1 | Shape compatible | Request and response shapes match for a documented subset of fields. Unsupported fields are rejected or ignored only as documented. |
-| L2 | Behavior compatible | L1 plus documented streaming, error, and idempotency semantics for the operation. |
-| L3 | SDK verified | L2 plus an automated test using a named OpenAI SDK version against the canonical contract. |
+| `GET /v1/models` | L1 | Discovery, conditional pricing, capability projection version `1`. |
+| `POST /v1/chat/completions` (non-streaming) | L1 | Documented request fields, coded errors, gateway UUID identity. |
+| `POST /v1/chat/completions` (streaming) | L2 | SSE framing, `stream_options.include_usage`, settlement-gated `[DONE]`, recovery semantics. |
+| Error envelope | L1 | `{"error":{"code","message"}}` with stable codes; not a claim of identical OpenAI error types. |
+| Idempotency and replay | L2 | Canonical payload hashing, same-key replay, in-progress 409, conflict 409, no-ID recovery. |
+| `GET /v1/requests/{id}`, `GET /v1/usage`, `GET /api/v1/status` | NineTwos-specific | Not OpenAI-compatible surfaces. |
+| OpenAI SDK end-to-end coverage | Not claimed | No SDK version is certified by this documentation. |
 
-A level is assigned per operation, not to the entire API. An endpoint without
-an explicit entry is **not claimed**.
+## Request-field compatibility
 
-## Current scaffold matrix
+| Field | Status |
+| --- | --- |
+| `model` | Supported; canonical public model is `zuv-0.5`. Discover availability first. |
+| `messages` | Supported for `system`, `user`, and `assistant` string content, 1–100 messages. |
+| `max_completion_tokens` | Canonical output cap. Required unless `max_tokens` is supplied. Upper bound is dynamic. |
+| `max_tokens` | Compatibility alias. Used when `max_completion_tokens` is absent or null; normalized before idempotency hashing. |
+| `temperature`, `top_p`, `stop` | Supported within the canonical schema bounds. |
+| `stream` | Only the literal boolean `true` enables streaming. |
+| `stream_options` | Only boolean `include_usage`; unknown properties are rejected with `invalid_stream_options`. |
+| `reasoning_effort` | Optional; only `low` or `xhigh`. Other values are rejected. |
+| `tools`, `tool_choice`, function calling | Not claimed. The capability projection reports `tool_calls: false` for the current public profile. |
+| `reasoning_content` in requests | Not a supported request parameter; unknown top-level fields are ignored. |
+| Embeddings, images, audio, files, batch, fine-tuning, assistants | L0 / not claimed. |
 
-| Surface | Level claimed in this scaffold | Notes |
-| --- | --- | --- |
-| `GET /models` | L1 (documented subset) | List/retrieve shapes are examples pending canonical validation. |
-| `POST /chat/completions` (non-streaming) | L1 (documented subset) | Only documented fields are in scope. |
-| `POST /chat/completions` (streaming) | L2 target (documented subset) | SSE behavior is documented; canonical validation is pending. |
-| Error envelope | L1 (documented subset) | `message`, `type`, and `code` are documented; exact enums are canonical. |
-| Idempotency header | L2 target (documented subset) | Replay/retention semantics are contract-dependent. |
-| Embeddings, images, audio, files, batch, fine-tuning | L0 / not claimed | No compatibility is asserted. |
-| Assistants, threads, runs, vector stores | L0 / not claimed | No compatibility is asserted. |
-| Tool/function calling, JSON schema response formats, logprobs | Not claimed | Verify against the canonical contract before use. |
-| OpenAI SDK end-to-end coverage | Not claimed | No SDK version is certified by this scaffold. |
+Unknown top-level fields are accepted and ignored for validation and
+idempotency. That is not a promise of future support; do not rely on ignored
+fields.
+
+## Response differences to handle
+
+- `id` is a gateway execution UUID, not a `chatcmpl-*` string.
+- `finish_reason` may be `stop`, `length`, `cancelled`, or `error`.
+- The error envelope uses stable `error.code` values and may differ from
+  OpenAI error `type`/`param` conventions.
+- `usage` exposes `prompt_tokens`, `completion_tokens`, and `total_tokens`.
+- `reasoning_content` is an unstable backend passthrough, not a stable gateway
+  field. See [Chat and streaming](/docs/chat-streaming#reasoning_content-semantics).
+- Pricing appears on `/v1/models` only when an active tariff exists; absence is
+  not an error.
 
 ## Using an OpenAI SDK
 
-Only operations listed at L1 or above are candidates for SDK use. Configure
-the SDK with your deployment base URL and API key, then test the exact
-operation and fields you depend on. Do not infer support for unlisted
+Only documented L1/L2 surfaces are candidates for SDK use. Configure the
+canonical base URL and API key, preserve idempotency keys across retries, and
+test the exact fields you depend on. Do not infer support for unlisted
 resources.
 
 ```js
@@ -51,12 +91,23 @@ const client = new OpenAI({
   baseURL: process.env.NINETWOS_BASE_URL,
 });
 
-// Only call operations documented as compatible.
 const models = await client.models.list();
 console.log(models.data.map((model) => model.id));
+
+const completion = await client.chat.completions.create(
+  {
+    model: 'zuv-0.5',
+    messages: [{ role: 'user', content: 'Hello' }],
+    max_completion_tokens: 256,
+  },
+  {
+    headers: { 'Idempotency-Key': 'sdk-example-001' },
+  },
+);
+console.log(completion.choices[0]?.message?.content);
 ```
 
 <Callout type="info">
   This example illustrates configuration only. It is not a certification of
-  the OpenAI SDK or of any particular SDK version.
+  the OpenAI SDK, its retry defaults, or any particular SDK version.
 </Callout>

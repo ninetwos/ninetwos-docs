@@ -1,6 +1,6 @@
 ---
 title: Chat and streaming
-description: Chat completion requests, SSE streaming, and stream recovery.
+description: Canonical chat requests, strict stream options, and SSE recovery semantics.
 ---
 
 ## Non-streaming request
@@ -9,16 +9,56 @@ description: Chat completion requests, SSE streaming, and stream recovery.
 curl -sS "$NINETWOS_BASE_URL/chat/completions" \
   -H "Authorization: Bearer $NINETWOS_API_KEY" \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: chat-001" \
   -d '{
-    "model": "your-model-id",
-    "messages": [{"role": "user", "content": "Summarize this ticket"}]
+    "model": "zuv-0.5",
+    "messages": [{"role": "user", "content": "Summarize this ticket"}],
+    "max_completion_tokens": 256
   }'
 ```
 
+`max_completion_tokens` is required unless the `max_tokens` compatibility
+alias is supplied. The response `id` is the gateway execution UUID, not a
+backend `chatcmpl-*` identifier.
+
 ## Streaming request
 
-Set `stream` to `true`. The response is a sequence of server-sent events. Read
-the stream incrementally instead of buffering the entire body.
+Set `stream` to the literal boolean `true`. `stream_options` is strict: only
+the boolean `include_usage` is accepted. Unknown properties and non-boolean
+values are rejected with `400 invalid_stream_options`.
+
+```bash
+curl -N -sS "$NINETWOS_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $NINETWOS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: chat-stream-001" \
+  -d '{
+    "model": "zuv-0.5",
+    "messages": [{"role": "user", "content": "Write a haiku about retries"}],
+    "max_completion_tokens": 256,
+    "stream": true,
+    "stream_options": {"include_usage": true}
+  }'
+```
+
+The response headers include `X-Request-Id` and
+`Cache-Control: private, no-store`. Capture `X-Request-Id` for recovery.
+
+## SSE framing and terminal markers
+
+Frames are `data: <json>` followed by a blank line:
+
+1. Zero or more `ChatCompletionChunk` frames.
+2. If `stream_options.include_usage=true`, one `UsageEvent` frame:
+   `data: {"usage":{"prompt_tokens":…,"completion_tokens":…,"total_tokens":…}}`.
+3. `data: [DONE]` only after settlement is confirmed.
+
+There is **no SSE error frame**. Failures surface as an HTTP coded error or a
+stream error/close. A transport EOF is not terminal: only a backend
+`finish_reason` or `[DONE]` is a terminal marker. If the stream ends without
+either, treat the execution as recoverable rather than restarting it.
+
+## Node.js example
 
 ```js
 const response = await fetch(`${process.env.NINETWOS_BASE_URL}/chat/completions`, {
@@ -26,51 +66,85 @@ const response = await fetch(`${process.env.NINETWOS_BASE_URL}/chat/completions`
   headers: {
     Authorization: `Bearer ${process.env.NINETWOS_API_KEY}`,
     'Content-Type': 'application/json',
+    'Idempotency-Key': `stream-${Date.now()}`,
   },
   body: JSON.stringify({
-    model: 'your-model-id',
+    model: 'zuv-0.5',
     messages: [{ role: 'user', content: 'Write a haiku about retries' }],
+    max_completion_tokens: 256,
     stream: true,
+    stream_options: { include_usage: true },
   }),
 });
 
+const requestId = response.headers.get('x-request-id');
+
 if (!response.ok || !response.body) {
-  throw new Error(`Request failed: ${response.status}`);
+  const error = await response.json().catch(() => null);
+  throw new Error(JSON.stringify(error ?? { status: response.status }));
 }
 
 const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
 let buffer = '';
+let sawTerminalMarker = false;
 
 while (true) {
   const { value, done } = await reader.read();
   if (done) break;
   buffer += value;
 
-  const events = buffer.split('\n\n');
-  buffer = events.pop() ?? '';
+  const frames = buffer.split('\n\n');
+  buffer = frames.pop() ?? '';
 
-  for (const event of events) {
-    const line = event.split('\n').find((l) => l.startsWith('data:'));
+  for (const frame of frames) {
+    const line = frame.split('\n').find((l) => l.startsWith('data:'));
     if (!line) continue;
     const data = line.slice(5).trim();
-    if (data === '[DONE]') break;
-    const chunk = JSON.parse(data);
-    process.stdout.write(chunk.choices?.[0]?.delta?.content ?? '');
+
+    if (data === '[DONE]') {
+      sawTerminalMarker = true;
+      break;
+    }
+
+    const event = JSON.parse(data);
+    if (event.usage) {
+      console.error('usage', event.usage);
+      continue;
+    }
+
+    const choice = event.choices?.[0];
+    if (choice?.finish_reason) sawTerminalMarker = true;
+    process.stdout.write(choice?.delta?.content ?? '');
   }
+}
+
+if (!sawTerminalMarker) {
+  // Recover with the same Idempotency-Key and identical payload, or poll
+  // GET /v1/requests/{requestId} when the id was captured.
+  console.error('Stream ended without a terminal marker', { requestId });
 }
 ```
 
 A runnable version is in `examples/node/stream.mjs`.
 
-## Stream recovery
+## `reasoning_content` semantics
 
-A dropped stream is not automatically resumable unless the canonical contract
-explicitly documents a resume token. Treat disconnects as ambiguous: the server
-may have completed the operation. Use an idempotency key on the original
-request and reconcile state before retrying. See
-[Idempotency and recovery](/docs/idempotency-recovery).
+`reasoning_content` is an **unstable, unmodelled backend passthrough**:
 
-<Callout type="info">
-  Chunk fields, finish reasons, and terminal events are defined by the
-  canonical contract. Do not infer unsupported OpenAI fields from this page.
+- Non-streaming responses and their replays may preserve
+  `message.reasoning_content` if the backend returned it.
+- Streaming chunks may carry `delta.reasoning_content` if the backend emits
+  it; the gateway forwards the chunk but accumulates only `delta.content`.
+- Gateway-generated stream replays do not include it.
+- It is not generated, validated, separately metered, or guaranteed.
+
+`reasoning_effort` is a separate request field and accepts only `low` or
+`xhigh`. It is part of the canonical idempotency payload. The serving runtime
+may apply an independent reasoning budget that is not client-controllable.
+
+<Callout type="warn" title="Do not blind-restart streams">
+  A disconnected stream may still have reached the GPU. Reuse the original
+  idempotency key and identical payload, or poll
+  `GET /v1/requests/{id}` with the captured `X-Request-Id`. Never start a new
+  logical request with a new key just because the transport dropped.
 </Callout>

@@ -12,9 +12,10 @@ Requirements:
 Environment:
 
 ```bash
-export NINETWOS_API_KEY="nt_test_placeholder"
-export NINETWOS_BASE_URL="https://api.example.invalid/v1"
-export NINETWOS_MODEL="your-model-id"
+export NINETWOS_API_KEY="ntw_replace_with_your_project_api_key"
+export NINETWOS_BASE_URL="https://api.ninetwos.com/v1"
+export NINETWOS_MODEL="zuv-0.5"
+export NINETWOS_MAX_COMPLETION_TOKENS="256" # example request value, not a limit
 ```
 
 Run:
@@ -25,5 +26,7 @@ node examples/node/retry.mjs
 bash examples/curl/chat.sh
 ```
 
-The hosts and model IDs are placeholders. These examples demonstrate only the
+The examples use the canonical public API. Output caps must be discovered from
+`GET /v1/models` (`capabilities.limits.max_output_tokens.recommended`) rather
+than hardcoded as protocol constants. These examples demonstrate only the
 documented compatibility subset and do not assert full OpenAI parity.
