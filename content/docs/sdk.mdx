@@ -7,14 +7,14 @@ The official SDKs implement the NineTwo's public API with dynamic capability
 discovery, strict validation, durable replay, and bounded recovery.
 They never hardcode model identity or context/output limits.
 
-<Callout type="info" title="GitHub Releases">
-  Install the current release artifact from the GitHub Releases below.
+<Callout type="info" title="Package registries">
+  Install the SDKs from PyPI and npm.
 </Callout>
 
 ## Python
 
 ```bash
-pip install https://github.com/ninetwos/ninetwos-python/releases/download/v0.1.0rc1/ninetwos-0.1.0rc1-py3-none-any.whl
+python -m pip install ninetwos==0.1.0rc1
 ```
 
 ```python
@@ -45,7 +45,7 @@ stored JSON completion rather than a second SSE execution.
 ## TypeScript / Node.js
 
 ```bash
-npm install https://github.com/ninetwos/ninetwos-node/releases/download/v0.1.0-pre.0%2Bninetwos.2/ninetwos--sdk-0.1.0-pre.0.tgz
+npm install @ninetwos-/sdk
 ```
 
 ```ts
