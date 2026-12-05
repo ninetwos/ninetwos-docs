@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    name: Build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Clean install
+        run: npm ci
+
+      - name: OpenAPI pipeline tests
+        run: npm run check:openapi
+
+      - name: Content and link checks
+        run: |
+          npm run check:content
+          npm run check:links
+
+      - name: License and search-engine audit
+        run: npm run check:licenses
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Verify production guard fails without canonical contract
+        run: |
+          set +e
+          NINETWOS_REQUIRE_CANONICAL_CONTRACT=1 npm run generate:openapi > guard.log 2>&1
+          status=$?
+          set -e
+          cat guard.log
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Production guard unexpectedly succeeded without a canonical contract"
+            exit 1
+          fi
+          grep -q "Canonical OpenAPI contract is required but was not found" guard.log
+
+      - name: Build static export (scaffold fixture)
+        run: npm run build:scaffold
+
+      - name: Verify static artifact
+        run: |
+          test -f out/index.html
+          test -f out/404.html
+          test -f out/api/search
+          test -f out/docs/index.html
+          test -f out/docs/api-reference/index.html
+          test -f out/docs/api-reference/listModels/index.html
+          test -f out/docs/api-reference/createChatCompletion/index.html
+          grep -q "Scaffold fixture" out/docs/api-reference/index.html
+          echo "Static export verified at out/"
+
+      - name: Upload static site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninetwos-docs-static-out
+          path: out
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload license report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninetwos-docs-license-report
+          path: reports/license-report.json
+          retention-days: 14
+          if-no-files-found: error
+
+  terraform-validate:
+    name: Validate AWS IaC (no apply)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: iac/terraform
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialize without backend
+        run: terraform init -backend=false -input=false
+
+      - name: Validate configuration
+        run: terraform validate

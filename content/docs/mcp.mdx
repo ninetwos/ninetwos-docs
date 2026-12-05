@@ -1,0 +1,25 @@
+---
+title: MCP (Draft)
+description: Draft placeholder for Model Context Protocol documentation. No MCP server is published by this scaffold.
+---
+
+<Callout type="warn" title="Draft — not published">
+  This page is a draft placeholder. DE-02 does not publish an MCP server. The
+  security model, tool surface, and transport requirements must be reviewed
+  before this page becomes operational documentation.
+</Callout>
+
+## Planned content
+
+- Supported MCP transports and authentication to `https://api.ninetwos.com`.
+- Tool allowlists and least-privilege API keys.
+- Read-only versus mutating tool separation.
+- Idempotency and user confirmation for mutating operations.
+- Audit logging and secret-handling guidance.
+- Example client configuration using the canonical origin.
+
+## Security baseline
+
+Any future MCP integration must avoid exposing API keys in client-visible
+configuration, must not grant broad production access by default, and must
+require explicit confirmation for operations that create or modify resources.

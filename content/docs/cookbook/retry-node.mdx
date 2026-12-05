@@ -1,0 +1,24 @@
+---
+title: Retries with backoff
+description: Runnable coded-error retry example with a stable idempotency key.
+---
+
+The complete example is `examples/node/retry.mjs` in this repository.
+
+```bash
+node examples/node/retry.mjs
+```
+
+Key behaviors demonstrated:
+
+- Branches on the coded `error.code` envelope.
+- Retries only retryable codes (`same_key_after_delay` class).
+- Honours `Retry-After` when present; otherwise uses exponential backoff with
+  jitter capped at 10 seconds.
+- Reuses one idempotency key and one identical payload across retries.
+- Does not retry `idempotency_conflict`, validation failures, or
+  `terminal_outcome`.
+- Surfaces `X-Request-Id` and recovery guidance for uncertain outcomes.
+
+See [Errors and retries](/docs/errors-retries) for the full source and
+[Idempotency and recovery](/docs/idempotency-recovery) for no-ID recovery.

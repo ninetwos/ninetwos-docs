@@ -1,0 +1,19 @@
+{
+  "title": "NineTwos Docs",
+  "pages": [
+    "index",
+    "quickstart",
+    "authentication",
+    "models",
+    "chat-streaming",
+    "idempotency-recovery",
+    "errors-retries",
+    "openai-compatibility",
+    "cookbook",
+    "sdk",
+    "cli",
+    "mcp",
+    "ci",
+    "api-reference"
+  ]
+}

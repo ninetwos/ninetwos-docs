@@ -1,0 +1,29 @@
+---
+title: CI integration (Draft)
+description: Draft placeholder for CI/CD integration documentation.
+---
+
+<Callout type="warn" title="Draft — deployment not enabled">
+  This page is a draft placeholder. The repository CI validates build, links,
+  content, and licenses, but it does not deploy public infrastructure or
+  publish packages.
+</Callout>
+
+## Planned content
+
+- Validating documentation builds against the DE-00A canonical contract.
+- Preview artifact generation and retention.
+- Contract drift checks before reference regeneration.
+- Deployment promotion gates after infrastructure approval.
+- GitHub Actions OIDC role assumption with least privilege.
+
+## Current CI behavior
+
+The scaffold CI runs `npm ci`, validates the OpenAPI pipeline, generates the
+static export, runs content/link/license/type checks, verifies the
+production-mode missing-contract guard, and uploads `out/` as a workflow
+artifact. It never deploys.
+
+Production builds consume the external canonical contract through
+`NINETWOS_OPENAPI_CONTRACT`; CI scaffold validation may use the explicitly
+marked test fixture. Generated API reference files are never committed.
