@@ -49,6 +49,7 @@
     "node_modules",
     "out",
     ".tmp-generated",
-    ".tmp-generated2"
+    ".tmp-generated2",
+    "de-00a-contract"
   ]
 }
