@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "NineTwos public documentation scaffold (Fumadocs + Next.js static export).",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=20.9.0"
   },
