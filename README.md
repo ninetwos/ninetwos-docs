@@ -22,7 +22,7 @@ Zuv public API, SDKs, CLI, MCP server, and CI integrations.
 | TypeScript SDK | `npm install @ninetwos-/sdk` | [ninetwos-node](https://github.com/ninetwos/ninetwos-node) |
 | CLI | `npm install --global @ninetwos-/cli` | [ninetwos-cli](https://github.com/ninetwos/ninetwos-cli) |
 | MCP server | `npm install --global @ninetwos-/mcp` | [ninetwos-mcp](https://github.com/ninetwos/ninetwos-mcp) |
-| GitHub Action | `ninetwos/ninetwos-action@v0.1.0` | [ninetwos-action](https://github.com/ninetwos/ninetwos-action) |
+| GitHub Action | `ninetwos/ninetwos-action@v0.1.1` | [ninetwos-action](https://github.com/ninetwos/ninetwos-action) |
 
 ## Local development
 
