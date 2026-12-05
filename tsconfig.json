@@ -50,6 +50,6 @@
     "out",
     ".tmp-generated",
     ".tmp-generated2",
-    "de-00a-contract"
+    "openapi-contract"
   ]
 }

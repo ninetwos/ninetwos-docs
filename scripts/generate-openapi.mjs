@@ -87,7 +87,7 @@ function resolveContract() {
   fail(
     'No canonical OpenAPI contract was found, and fixture mode is not enabled.\n' +
       'Choose one of:\n' +
-      '  - production/canonical: NINETWOS_OPENAPI_CONTRACT=/path/to/de-00a-contract.json npm run build\n' +
+      '  - production/canonical: NINETWOS_OPENAPI_CONTRACT=/path/to/contract.json npm run build\n' +
       '  - fixture validation:  npm run build:fixture\n' +
       '  - tests:                npm test',
   );
