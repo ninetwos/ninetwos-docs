@@ -3,7 +3,8 @@ name: Deploy docs (manual, OIDC)
 # Prepared deployment path. It never runs on push. It requires a manual
 # dispatch with an explicit confirmation plus environment protection rules.
 # No AWS resources are created or modified by CI unless a maintainer runs this
-# workflow after replacing all placeholders and supplying the DE-00A contract.
+# workflow after configuring the production environment and the scoped
+# cross-repository read token.
 
 on:
   workflow_dispatch:
@@ -17,6 +18,11 @@ permissions:
   contents: read
   id-token: write
 
+env:
+  # Pin the merged DE-00A final contract from ninetwos-platform main
+  # (merge of PR #20; the same contract blob is at e05d35e).
+  NINETWOS_PLATFORM_CONTRACT_REF: f3edbe1d9fffc1987bb4d064cd7dcddca5365950
+
 jobs:
   deploy:
     name: Deploy static export
@@ -29,6 +35,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check out DE-00A canonical contract
+        uses: actions/checkout@v4
+        with:
+          repository: ninetwos/ninetwos-platform
+          ref: ${{ env.NINETWOS_PLATFORM_CONTRACT_REF }}
+          path: de-00a-contract
+          token: ${{ secrets.NINETWOS_PLATFORM_READ_TOKEN }}
+          persist-credentials: false
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -39,18 +54,27 @@ jobs:
         run: npm ci
 
       - name: Resolve canonical contract
-        env:
-          CONTRACT_PATH: ${{ vars.NINETWOS_OPENAPI_CONTRACT_PATH }}
         run: |
-          if [ -z "$CONTRACT_PATH" ]; then
-            echo "::error::Set the production environment variable NINETWOS_OPENAPI_CONTRACT_PATH to the DE-00A canonical contract file."
+          CONTRACT_PATH="$GITHUB_WORKSPACE/de-00a-contract/docs/api/openapi.yaml"
+          if [ ! -f "$CONTRACT_PATH" ]; then
+            echo "::error::Canonical contract not found at $CONTRACT_PATH."
             exit 1
           fi
-          if [ ! -f "$CONTRACT_PATH" ]; then
-            echo "::error::Canonical contract not found at $CONTRACT_PATH. Add a checkout/download step for the DE-00A artifact."
+          if ! grep -q "title: NINETWO'S Public API" "$CONTRACT_PATH" || ! grep -q "version: 0.5.0" "$CONTRACT_PATH"; then
+            echo "::error::Contract at $CONTRACT_PATH is not the expected DE-00A public API 0.5.0."
             exit 1
           fi
           echo "NINETWOS_OPENAPI_CONTRACT=$CONTRACT_PATH" >> "$GITHUB_ENV"
+          echo "NINETWOS_REQUIRE_CANONICAL_CONTRACT=1" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        run: npm test
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: License and search-engine audit
+        run: npm run check:licenses
 
       - name: Build static export from canonical contract
         run: npm run build:production
@@ -58,10 +82,19 @@ jobs:
       - name: Verify static artifact
         run: |
           test -f out/index.html
+          test -f out/404.html
           test -f out/api/search
           test -f out/docs/api-reference/index.html
+          if ! grep -q "Generated from the canonical contract" out/docs/api-reference/index.html; then
+            echo "::error::API reference was not generated from the canonical contract"
+            exit 1
+          fi
           if grep -q "Scaffold fixture" out/docs/api-reference/index.html; then
             echo "::error::Refusing to deploy fixture-labelled API reference"
+            exit 1
+          fi
+          if ! grep -q "0.5.0" out/docs/api-reference/index.html; then
+            echo "::error::API reference is not contract version 0.5.0"
             exit 1
           fi
 
@@ -69,14 +102,41 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-north-1' }}
 
       - name: Sync static export to private S3 bucket
+        env:
+          DOCS_BUCKET_NAME: ${{ vars.DOCS_BUCKET_NAME }}
         run: |
-          aws s3 sync out/ "s3://${{ vars.DOCS_BUCKET_NAME }}/" --delete
+          if [ -z "$DOCS_BUCKET_NAME" ]; then
+            echo "::error::Set the production environment variable DOCS_BUCKET_NAME."
+            exit 1
+          fi
+          # HTML and the search index use short browser/CDN caching. The
+          # CloudFront HTML policy defaults to five minutes and deploys
+          # invalidate /*, so content cannot remain stale for long.
+          aws s3 sync out/ "s3://${DOCS_BUCKET_NAME}/" \
+            --delete \
+            --exclude "_next/static/*" \
+            --cache-control "public,max-age=300,must-revalidate"
+          # Content-hashed Next.js assets are safe to cache immutably.
+          aws s3 sync out/_next/static/ "s3://${DOCS_BUCKET_NAME}/_next/static/" \
+            --delete \
+            --cache-control "public,max-age=31536000,immutable"
 
       - name: Invalidate CloudFront
+        env:
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
-          aws cloudfront create-invalidation \
-            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
-            --paths "/*"
+          if [ -z "$CLOUDFRONT_DISTRIBUTION_ID" ]; then
+            echo "::error::Set the production environment variable CLOUDFRONT_DISTRIBUTION_ID."
+            exit 1
+          fi
+          INVALIDATION_ID=$(aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "/*" \
+            --query 'Invalidation.Id' \
+            --output text)
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --id "$INVALIDATION_ID"

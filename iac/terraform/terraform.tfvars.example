@@ -1,19 +1,25 @@
-# Copy to terraform.tfvars and replace every placeholder before use.
-# This scaffold has NOT been applied.
+# Resolved production values for AWS account 021019539309.
+# Copy to terraform.tfvars (gitignored) before the approved apply.
+# Regional app resources: eu-north-1. CloudFront + viewer ACM: us-east-1.
 
-project     = "ninetwos-docs"
-environment = "production"
-aws_region  = "us-east-1"
-
-domain_name    = "docs.example.invalid"
-hosted_zone_id = "Z000000000000000000000"
-bucket_name    = "ninetwos-docs-placeholder-000000000000"
-
-github_org          = "ninetwos"
-github_repo         = "ninetwos-docs"
+project              = "ninetwos-docs"
+environment          = "production"
+aws_region           = "eu-north-1"
+global_aws_region    = "us-east-1"
+domain_name          = "docs.ninetwos.com"
+hosted_zone_id       = "Z0585187R0E7MAAFJD3V"
+bucket_name          = "ninetwos-docs-021019539309-eu-north-1"
+github_org           = "ninetwos"
+github_repo          = "ninetwos-docs"
 github_deploy_branch = "main"
-github_environment  = "production"
+github_environment   = "production"
 
-# If the account already has the GitHub OIDC provider:
-# create_github_oidc_provider = false
-# github_oidc_provider_arn    = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+# The account already has this OIDC provider; do not create a duplicate.
+create_github_oidc_provider = false
+github_oidc_provider_arn    = "arn:aws:iam::021019539309:oidc-provider/token.actions.githubusercontent.com"
+
+price_class = "PriceClass_100"
+
+# First apply creates the certificate/distribution but no public A/AAAA
+# records. Set true only for the separately approved DNS cutover.
+manage_dns = false

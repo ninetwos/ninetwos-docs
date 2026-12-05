@@ -30,6 +30,8 @@ reports/
 .terraform/
 *.tfstate
 *.tfstate.backup
+*.tfplan
+*.tfplan.json
 terraform.tfvars
 .terraform.tfstate.lock.info
 

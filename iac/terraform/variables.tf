@@ -11,9 +11,20 @@ variable "environment" {
 }
 
 variable "aws_region" {
-  description = "AWS region for S3 and CloudFront resources."
+  description = "AWS region for regional application resources (private docs bucket)."
+  type        = string
+  default     = "eu-north-1"
+}
+
+variable "global_aws_region" {
+  description = "Service region for global resources: CloudFront and the CloudFront-required ACM certificate."
   type        = string
   default     = "us-east-1"
+
+  validation {
+    condition     = var.global_aws_region == "us-east-1"
+    error_message = "CloudFront ACM viewer certificates must be in us-east-1."
+  }
 }
 
 variable "domain_name" {
@@ -42,6 +53,12 @@ variable "bucket_name" {
   description = "Globally unique private S3 bucket name. Replace the placeholder before use."
   type        = string
   default     = "ninetwos-docs-placeholder-000000000000"
+}
+
+variable "manage_dns" {
+  description = "Create the public docs.ninetwos.com A/AAAA alias records. Keep false for the first infrastructure apply; enable only for the approved DNS cutover."
+  type        = bool
+  default     = false
 }
 
 variable "github_org" {
@@ -95,4 +112,16 @@ variable "price_class" {
   description = "CloudFront price class."
   type        = string
   default     = "PriceClass_100"
+}
+
+variable "html_cache_default_ttl" {
+  description = "Default CloudFront TTL (seconds) for HTML and other non-hashed content. Deploys invalidate /*."
+  type        = number
+  default     = 300
+}
+
+variable "html_cache_max_ttl" {
+  description = "Maximum CloudFront TTL (seconds) for HTML and other non-hashed content."
+  type        = number
+  default     = 3600
 }
