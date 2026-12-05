@@ -1,6 +1,6 @@
-# NINETWOS API examples
+# NineTwo's API examples
 
-Runnable examples for the NINETWOS public API.
+Runnable examples for the NineTwo's public API.
 
 Requirements:
 
@@ -25,7 +25,7 @@ node examples/node/retry.mjs
 bash examples/curl/chat.sh
 ```
 
-The examples use the NINETWOS public API. Output caps must be discovered from
+The examples use the NineTwo's public API. Output caps must be discovered from
 `GET /v1/models` (`capabilities.limits.max_output_tokens.recommended`) rather
 than hardcoded as protocol constants. These examples demonstrate only the
 documented compatibility subset and do not assert full OpenAI parity.

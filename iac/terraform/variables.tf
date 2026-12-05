@@ -56,7 +56,7 @@ variable "bucket_name" {
 }
 
 variable "manage_dns" {
-  description = "Create the public docs.ninetwos.com A/AAAA alias records. Keep false for the first infrastructure apply; enable only for the approved DNS cutover."
+  description = "Create the public docs.example.com A/AAAA alias records. Keep false for the first infrastructure apply; enable only for the approved DNS cutover."
   type        = bool
   default     = false
 }
@@ -129,11 +129,11 @@ variable "html_cache_max_ttl" {
 variable "github_org_id" {
   type        = string
   description = "Immutable GitHub organization/user ID used in OIDC subject claims"
-  default     = "364890063"
+  default     = "000000000"
 }
 
 variable "github_repo_id" {
   type        = string
   description = "Immutable GitHub repository ID used in OIDC subject claims"
-  default     = "1483672591"
+  default     = "0000000000"
 }

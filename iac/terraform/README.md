@@ -1,8 +1,8 @@
-# AWS static hosting IaC (prepared, NOT applied)
+# AWS static hosting IaC
 
-This Terraform configuration prepares the production hosting path for the
-static `out/` export. **No resources have been created and `terraform apply`
-has not been run.**
+This Terraform configuration describes a private-S3/CloudFront hosting path
+for the static `out/` export. It is an example only: review it and supply your
+own account, domain, bucket, and OIDC settings before applying.
 
 ## Architecture
 
@@ -21,9 +21,9 @@ has not been run.**
   - `/_next/static/*`: one year, immutable (`31536000` seconds), gzip + brotli.
   - Everything else: short HTML/search caching (0/300/3600 seconds). Each
     deployment invalidates `/*`.
-- ACM DNS-validated certificate for `docs.ninetwos.com` in `us-east-1`
+- ACM DNS-validated certificate for `docs.example.com` in `us-east-1`
   (required by CloudFront), with validation records in hosted zone
-  `Z0585187R0E7MAAFJD3V`.
+  `Z000000000000000000000`.
 - Optional Route 53 A/AAAA aliases to CloudFront. `manage_dns` defaults to
   `false` so the first apply creates the certificate and distribution without
   public DNS cutover; enable it in a second reviewed apply.
@@ -36,11 +36,12 @@ has not been run.**
 
 ## Remote state
 
-`versions.tf` contains the concrete S3 backend:
+`versions.tf` contains example S3 backend settings. Replace the bucket and
+lock-table names with values for your own account.
 
 | Setting | Value |
 | --- | --- |
-| Bucket | `ninetwos-terraform-state-021019539309-us-east-1` |
+| Bucket | `ninetwos-terraform-state-123456789012-us-east-1` |
 | Key | `ninetwos-docs/production/terraform.tfstate` |
 | Region | `us-east-1` |
 | Lock table | `ninetwos-terraform-locks` (`LockID`, on-demand) |
@@ -58,18 +59,18 @@ The script creates a private, versioned, encrypted state bucket with public
 access blocked and a DynamoDB lock table. It refuses to run without the
 explicit confirmation variable. Do not run it from CI.
 
-## Production values
+## Example values
 
-`terraform.tfvars.example` is resolved for account `021019539309`. Copy it to
-the gitignored `terraform.tfvars`:
+`terraform.tfvars.example` uses placeholder values. Copy it to the gitignored
+`terraform.tfvars` and replace them before applying:
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
 ```
 
 Key values: `aws_region = "eu-north-1"`, `global_aws_region = "us-east-1"`,
-bucket `ninetwos-docs-021019539309-eu-north-1`, domain `docs.ninetwos.com`,
-hosted zone `Z0585187R0E7MAAFJD3V`, and the existing account OIDC provider.
+bucket `ninetwos-docs-123456789012-eu-north-1`, domain `docs.example.com`,
+hosted zone `Z000000000000000000000`, and the existing account OIDC provider.
 `manage_dns = false` initially. Recheck global bucket-name uniqueness at apply
 time.
 
@@ -99,21 +100,17 @@ and the placeholder hosted zone.
    then run the manual deploy workflow to build and sync `out/`.
 6. Smoke-test `https://<distribution>.cloudfront.net` before DNS cutover.
 7. Set `manage_dns = true`, review the DNS-only plan, and apply with DNS-owner
-   approval. Verify `https://docs.ninetwos.com`.
+   approval. Verify `https://docs.example.com`.
 
 ## GitHub production environment
 
 | Type | Name | Value |
 | --- | --- | --- |
-| Variable | `AWS_DEPLOY_ROLE_ARN` | `arn:aws:iam::021019539309:role/ninetwos-docs-github-deploy` |
+| Variable | `AWS_DEPLOY_ROLE_ARN` | `arn:aws:iam::123456789012:role/ninetwos-docs-github-deploy` |
 | Variable | `AWS_REGION` | `eu-north-1` |
-| Variable | `DOCS_BUCKET_NAME` | `ninetwos-docs-021019539309-eu-north-1` |
+| Variable | `DOCS_BUCKET_NAME` | `ninetwos-docs-123456789012-eu-north-1` |
 | Variable | `CLOUDFRONT_DISTRIBUTION_ID` | `terraform output cloudfront_distribution_id` |
-| Secret | `NINETWOS_PLATFORM_READ_TOKEN` | Scoped read-only credential for `ninetwos/ninetwos-platform` contents |
 
-The deploy workflow checks out the pinned final DE-00A contract from
-`ninetwos/ninetwos-platform` at
-`f3edbe1d9fffc1987bb4d064cd7dcddca5365950` (merged PR #20 on `main`), runs
-tests/typecheck/license audit, builds with `NINETWOS_REQUIRE_CANONICAL_CONTRACT=1`,
-refuses fixture-labelled output, syncs the static export with cache metadata,
-and waits for the `/*` CloudFront invalidation to complete.
+`NINETWOS_CONTRACT_RELEASE` identifies the versioned public API contract
+release in this repository. The deploy workflow downloads it with the
+workflow's own `GITHUB_TOKEN`; it does not require a private-platform PAT.
