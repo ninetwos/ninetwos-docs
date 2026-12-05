@@ -7,10 +7,10 @@ const wordmark = {
 
 export function NinetwosLogo() {
   return (
-    <span className="inline-flex items-center" aria-label="NINETWOS">
+    <span className="inline-flex items-center" aria-label="NineTwo's">
       <Image
         src="/media/ninetwos-black.svg"
-        alt="NINETWOS"
+        alt="NineTwo's"
         width={wordmark.width}
         height={wordmark.height}
         className="h-6 w-auto dark:hidden"
@@ -18,7 +18,7 @@ export function NinetwosLogo() {
       />
       <Image
         src="/media/ninetwos-white.svg"
-        alt="NINETWOS"
+        alt="NineTwo's"
         width={wordmark.width}
         height={wordmark.height}
         className="hidden h-6 w-auto dark:block"

@@ -1,6 +1,6 @@
-# NINETWOS Documentation
+# NineTwo's Documentation
 
-Documentation for the NINETWOS public API, official SDKs, CLI, MCP server, and
+Documentation for the NineTwo's public API, official SDKs, CLI, MCP server, and
 CI integrations. The site is built with Next.js and Fumadocs and exported as
 static files, including the API reference and client-side search index.
 

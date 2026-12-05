@@ -177,7 +177,7 @@ if (process.env.NINETWOS_REQUIRE_CANONICAL_CONTRACT === '1') {
     failures.push('Public API reference index was not generated.');
   } else {
     const content = readFileSync(apiIndex, 'utf8');
-    if (!/NINETWOS public API reference/.test(content)) {
+    if (!/NineTwo's public API reference/.test(content)) {
       failures.push('Public API reference has an unexpected description.');
     }
     if (!/API version/.test(content) || !/Operations available/.test(content)) {

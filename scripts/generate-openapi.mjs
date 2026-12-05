@@ -119,7 +119,7 @@ function buildIndexPage(options) {
 
   const notice = isFixture
     ? `<Callout type="warn" title="Test fixture — not production API documentation">
-  This reference uses a test fixture and does not describe the NINETWOS
+  This reference uses a test fixture and does not describe the NineTwo's
   production API.
 </Callout>
 
@@ -128,7 +128,7 @@ function buildIndexPage(options) {
 
   return `---
 title: API Reference
-description: ${isFixture ? 'Test API reference.' : 'NINETWOS public API reference.'}
+description: ${isFixture ? 'Test API reference.' : "NineTwo's public API reference."}
 ---
 
 ${notice}## ${escapeMdxText(title)}
@@ -145,7 +145,7 @@ async function main() {
   const source = resolveContract();
   const document = readDocument(source.path);
   const info = document.info ?? {};
-  const title = info.title ?? 'NineTwos API';
+  const title = info.title ?? "NineTwo's API";
   const version = info.version ?? 'unknown';
   const fixtureMarker = document['x-ninetwos-test-fixture'] === true;
   const isFixture = source.kind === 'fixture' || fixtureMarker;
@@ -190,7 +190,7 @@ async function main() {
           generatedFiles.push(path.basename(file.path, '.mdx'));
         }
         if (isFixture && file.path.endsWith('.mdx')) {
-          file.content += `\n\n<Callout type="warn" title="Test fixture — not production API documentation">\nThis operation page uses a test fixture and does not describe the NINETWOS production API.\n</Callout>\n`;
+          file.content += `\n\n<Callout type="warn" title="Test fixture — not production API documentation">\nThis operation page uses a test fixture and does not describe the NineTwo's production API.\n</Callout>\n`;
         }
       }
     },

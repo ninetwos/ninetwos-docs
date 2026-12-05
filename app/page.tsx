@@ -12,7 +12,7 @@ export default function HomePage() {
       />
       <main>
         <a className="sr-only" href={destination}>
-          Continue to the NINETWOS documentation.
+          Continue to the NineTwo's documentation.
         </a>
       </main>
     </>

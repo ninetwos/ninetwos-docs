@@ -2,7 +2,7 @@
   "name": "ninetwos-docs",
   "version": "0.1.0",
   "private": true,
-  "description": "NINETWOS public API documentation (Fumadocs + Next.js static export).",
+  "description": "NineTwo's public API documentation (Fumadocs + Next.js static export).",
   "license": "MIT",
   "engines": {
     "node": ">=20.9.0"

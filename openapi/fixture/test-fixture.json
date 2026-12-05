@@ -2,9 +2,9 @@
   "openapi": "3.1.0",
   "x-ninetwos-test-fixture": true,
   "info": {
-    "title": "NINETWOS Test Fixture API (NOT PRODUCTION)",
+    "title": "NineTwo's Test Fixture API (NOT PRODUCTION)",
     "version": "0.0.0-test",
-    "description": "TEST FIXTURE ONLY. This document is not the NINETWOS public API and must not be published as production reference material."
+    "description": "TEST FIXTURE ONLY. This document is not the NineTwo's public API and must not be published as production reference material."
   },
   "servers": [
     {

@@ -4,7 +4,7 @@ description: Compatibility boundaries, supported behavior, and explicit non-goal
 ---
 
 <Callout type="warn" title="No full-parity claim">
-  NineTwos does not claim full OpenAI API parity. The NINETWOS public API
+  NineTwo's does not claim full OpenAI API parity. The NineTwo's public API
   defines an OpenAI-compatible subset at the `/v1` compatibility boundary.
   Unlisted endpoints, fields, and SDK resources are not claimed.
 </Callout>
@@ -41,7 +41,7 @@ The URL major version (`/v1`) is the compatibility boundary.
 | `POST /v1/chat/completions` (streaming) | L2 | SSE framing, `stream_options.include_usage`, settlement-gated `[DONE]`, recovery semantics. |
 | Error envelope | L1 | `{"error":{"code","message"}}` with stable codes; not a claim of identical OpenAI error types. |
 | Idempotency and replay | L2 | Canonical payload hashing/digest, same-key replay before serving dependencies, outage replay, cross-credential conflict, no-ID recovery. |
-| `GET /v1/requests/{id}`, `GET /v1/usage`, `GET /api/v1/status` | NineTwos-specific | Not OpenAI-compatible surfaces. |
+| `GET /v1/requests/{id}`, `GET /v1/usage`, `GET /api/v1/status` | NineTwo's-specific | Not OpenAI-compatible surfaces. |
 | OpenAI SDK end-to-end coverage | Not claimed | No SDK version is certified by this documentation. |
 
 ## Request-field compatibility
