@@ -125,3 +125,15 @@ variable "html_cache_max_ttl" {
   type        = number
   default     = 3600
 }
+
+variable "github_org_id" {
+  type        = string
+  description = "Immutable GitHub organization/user ID used in OIDC subject claims"
+  default     = "364890063"
+}
+
+variable "github_repo_id" {
+  type        = string
+  description = "Immutable GitHub repository ID used in OIDC subject claims"
+  default     = "1483672591"
+}

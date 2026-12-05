@@ -392,6 +392,8 @@ data "aws_iam_policy_document" "deploy_assume_role" {
       values = [
         "repo:${var.github_org}/${var.github_repo}:ref:refs/heads/${var.github_deploy_branch}",
         "repo:${var.github_org}/${var.github_repo}:environment:${var.github_environment}",
+        "repo:${var.github_org}@${var.github_org_id}/${var.github_repo}@${var.github_repo_id}:ref:refs/heads/${var.github_deploy_branch}",
+        "repo:${var.github_org}@${var.github_org_id}/${var.github_repo}@${var.github_repo_id}:environment:${var.github_environment}",
       ]
     }
   }
