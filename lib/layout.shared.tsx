@@ -17,5 +17,10 @@ export const baseOptions: BaseLayoutProps = {
       url: '/docs/api-reference',
       active: 'nested-url',
     },
+    {
+      text: 'GitHub',
+      url: 'https://github.com/ninetwos',
+      external: true,
+    },
   ],
 };

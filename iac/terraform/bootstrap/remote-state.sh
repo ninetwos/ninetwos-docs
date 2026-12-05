@@ -4,7 +4,7 @@
 # This script is NOT run by CI and is not part of terraform apply.
 set -euo pipefail
 
-STATE_BUCKET="ninetwos-terraform-state-021019539309-us-east-1"
+STATE_BUCKET="ninetwos-terraform-state-123456789012-us-east-1"
 LOCK_TABLE="ninetwos-terraform-locks"
 REGION="us-east-1"
 

@@ -8,10 +8,10 @@ terraform {
     }
   }
 
-  # Concrete production backend. Bootstrap the bucket and lock table with
+  # Example remote-state backend. Replace the bucket and lock table names before use. Bootstrap the bucket and lock table with
   # bootstrap/remote-state.sh before running `terraform init`.
   backend "s3" {
-    bucket         = "ninetwos-terraform-state-021019539309-us-east-1"
+    bucket         = "ninetwos-terraform-state-123456789012-us-east-1"
     key            = "ninetwos-docs/production/terraform.tfstate"
     region         = "us-east-1"
     dynamodb_table = "ninetwos-terraform-locks"

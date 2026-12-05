@@ -3,8 +3,8 @@ name: Deploy docs (manual, OIDC)
 # Prepared deployment path. It never runs on push. It requires a manual
 # dispatch with an explicit confirmation plus environment protection rules.
 # No AWS resources are created or modified by CI unless a maintainer runs this
-# workflow after configuring the production environment and the scoped
-# cross-repository read token.
+# workflow after configuring the production environment. The API contract is
+# downloaded from a versioned public release artifact in this repository.
 
 on:
   workflow_dispatch:
@@ -19,9 +19,7 @@ permissions:
   id-token: write
 
 env:
-  # Pin the merged DE-00A final contract from ninetwos-platform main
-  # (merge of PR #20; the same contract blob is at e05d35e).
-  NINETWOS_PLATFORM_CONTRACT_REF: f3edbe1d9fffc1987bb4d064cd7dcddca5365950
+  NINETWOS_CONTRACT_RELEASE: public-contract-v0.5.0
 
 jobs:
   deploy:
@@ -35,14 +33,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Check out DE-00A canonical contract
-        uses: actions/checkout@v4
-        with:
-          repository: ninetwos/ninetwos-platform
-          ref: ${{ env.NINETWOS_PLATFORM_CONTRACT_REF }}
-          path: de-00a-contract
-          token: ${{ secrets.NINETWOS_PLATFORM_READ_TOKEN }}
-          persist-credentials: false
+      - name: Download public API contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run:
+          |
+          mkdir -p public-contract
+          gh release download "$NINETWOS_CONTRACT_RELEASE" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'openapi.yaml' \
+            --pattern 'SHA256SUMS.txt' \
+            --dir public-contract
+          cd public-contract
+          sha256sum -c SHA256SUMS.txt
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -55,13 +57,13 @@ jobs:
 
       - name: Resolve canonical contract
         run: |
-          CONTRACT_PATH="$GITHUB_WORKSPACE/de-00a-contract/docs/api/openapi.yaml"
+          CONTRACT_PATH="$GITHUB_WORKSPACE/public-contract/openapi.yaml"
           if [ ! -f "$CONTRACT_PATH" ]; then
             echo "::error::Canonical contract not found at $CONTRACT_PATH."
             exit 1
           fi
-          if ! grep -q "title: NINETWO'S Public API" "$CONTRACT_PATH" || ! grep -q "version: 0.5.0" "$CONTRACT_PATH"; then
-            echo "::error::Contract at $CONTRACT_PATH is not the expected DE-00A public API 0.5.0."
+          if ! grep -q "title: .*Public API" "$CONTRACT_PATH" || ! grep -q "version: 0.5.0" "$CONTRACT_PATH"; then
+            echo "::error::Contract at $CONTRACT_PATH is not the expected public API 0.5.0."
             exit 1
           fi
           echo "NINETWOS_OPENAPI_CONTRACT=$CONTRACT_PATH" >> "$GITHUB_ENV"
