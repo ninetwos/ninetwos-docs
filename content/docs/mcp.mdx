@@ -1,25 +1,55 @@
 ---
-title: MCP (Draft)
-description: Draft placeholder for Model Context Protocol documentation. No MCP server is published by this scaffold.
+title: MCP
+description: Local, read-only Model Context Protocol tools for NINETWOS.
 ---
 
-<Callout type="warn" title="Draft — not published">
-  This page is a draft placeholder. DE-02 does not publish an MCP server. The
-  security model, tool surface, and transport requirements must be reviewed
-  before this page becomes operational documentation.
-</Callout>
+The customer MCP server is a local stdio process. It exposes five read-only
+security-analysis tools through the same qualified SDK transport as the CLI.
+It has no shell, filesystem-discovery, remote-listener, or operator surface.
 
-## Planned content
+## Install
 
-- Supported MCP transports and authentication to `https://api.ninetwos.com`.
-- Tool allowlists and least-privilege API keys.
-- Read-only versus mutating tool separation.
-- Idempotency and user confirmation for mutating operations.
-- Audit logging and secret-handling guidance.
-- Example client configuration using the canonical origin.
+```bash
+npm install -g @ninetwos/mcp@0.1.0-pre.0
+```
 
-## Security baseline
+Node.js 22 or newer is required.
 
-Any future MCP integration must avoid exposing API keys in client-visible
-configuration, must not grant broad production access by default, and must
-require explicit confirmation for operations that create or modify resources.
+## Client configuration
+
+```json
+{
+  "mcpServers": {
+    "ninetwos": {
+      "command": "ninetwos-mcp",
+      "env": {
+        "NINETWOS_API_KEY": "ntw_..."
+      }
+    }
+  }
+}
+```
+
+`NINETWOS_BASE_URL` may be set to override the canonical origin. The key is
+read from the environment, never accepted as a tool argument, and never
+returned in tool output.
+
+## Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `ninetwos_security_analysis` | Vulnerability and attack-surface analysis of an explicit artifact. |
+| `ninetwos_code_review` | Security and correctness review of source code. |
+| `ninetwos_config_review` | Misconfiguration, least-privilege, and secret-exposure review. |
+| `ninetwos_remediation_review` | Assessment of a proposed fix and residual risk. |
+| `ninetwos_log_analysis` | Defensive triage of a log excerpt. |
+
+Every call requires `model`, an explicit `scope`, and bounded content. Output
+limits come from the model's dynamic capability projection. Calls are
+non-streaming and use caller-controlled idempotency keys with same-key
+recovery; ambiguous outcomes are never blindly restarted.
+
+Artifacts are treated as untrusted data inside a content-derived boundary.
+The server does not execute code, apply patches, collect logs, or access
+customer systems. See [Authentication](/docs/authentication) for scopes and
+key handling.

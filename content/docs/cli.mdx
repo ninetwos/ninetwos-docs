@@ -1,27 +1,67 @@
 ---
-title: CLI (Draft)
-description: Draft placeholder for CLI documentation. No CLI is published by this scaffold.
+title: CLI
+description: Terminal workflows and automation with the official NINETWOS CLI.
 ---
 
-<Callout type="warn" title="Draft — not published">
-  This page is a draft placeholder. DE-02 does not publish a CLI or a Homebrew
-  formula. Commands below are illustrative only and must not be treated as
-  available tooling.
-</Callout>
-
-## Planned content
-
-- Installation channels and checksum verification.
-- `ninetwos auth login` and environment-based credentials.
-- `ninetwos models list` and `ninetwos chat` examples using
-  `https://api.ninetwos.com/v1`.
-- Machine-readable output, exit codes, and idempotency-key handling.
-- Dynamic capability discovery and shell completion.
-- CI usage.
-
-## Illustrative shape only
+## Install
 
 ```bash
-# Illustrative only; this command is not available from this repository.
-ninetwos chat --model zuv-0.5 --message "Hello"
+npm install -g @ninetwos/cli@0.1.0-pre.0
 ```
+
+Node.js 22 or newer is required.
+
+## Authentication
+
+For headless and CI use, prefer the environment:
+
+```bash
+export NINETWOS_API_KEY="ntw_..."
+export NINETWOS_BASE_URL="https://api.ninetwos.com" # optional
+ninetwos auth verify --json
+```
+
+On a workstation, `ninetwos auth configure` stores the key in the operating
+system credential store: macOS Keychain, Windows Credential Manager, or Linux
+Secret Service. The CLI never prints the key. If no OS store exists, use the
+environment or explicitly select the `0600` file backend:
+
+```bash
+printenv NINETWOS_API_KEY | ninetwos auth configure --storage file --api-key-stdin
+```
+
+`--storage auto` and `--storage keychain` fail closed rather than silently
+writing plaintext credentials.
+
+## Common commands
+
+```bash
+# Discover models and dynamic limits
+ninetwos models list --json
+ninetwos models retrieve zuv-0.5 --json
+
+# Non-interactive completion
+ninetwos completion --model zuv-0.5 \
+  --max-completion-tokens 200 \
+  'Explain CAP theorem.'
+
+# Streaming chat
+ninetwos chat --model zuv-0.5 --stream 'Write a short poem.'
+
+# Explicit-input security review; no directory or repository discovery
+ninetwos review --model zuv-0.5 --file src/auth.ts --file src/session.ts
+
+# Durable logical identity and recovery state
+ninetwos completion --model zuv-0.5 \
+  --idempotency-key order-123 \
+  --operation-file ./order-123.operation.json \
+  'Process order 123.'
+```
+
+When `--max-completion-tokens` is omitted, the CLI uses the selected model's
+dynamic recommended limit. There is no built-in model name or output-cap
+fallback. `--json` emits machine-readable output, and automation exit codes are
+deterministic.
+
+Input files and stdin are explicit, bounded, and never recursively discovered.
+See [Authentication](/docs/authentication) for key scopes and handling.

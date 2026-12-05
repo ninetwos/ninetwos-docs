@@ -1,25 +1,26 @@
 ---
 title: Introduction
-description: NineTwos public API documentation and build-time reference.
+description: NINETWOS public API documentation, SDKs, CLI, MCP, and CI integration.
 ---
 
-<Callout type="info" title="Canonical contract integrated">
-  The API reference is generated at build time from the DE-00A canonical public
-  contract (`ninetwos-platform` branch `de-00a/public-api-contract`, commit
-  `4103ec16519fedafaad0cc4b12b09277c2a4e5a9`). The contract is consumed through
+<Callout type="info" title="Canonical contract">
+  The API reference is generated at build time from the canonical public
+  contract in `ninetwos-platform`. It is consumed through
   `NINETWOS_OPENAPI_CONTRACT`; it is not vendored or hand-maintained here.
 </Callout>
 
-## What is in this repository
+## What is documented
 
-- Guides for authentication, model/capability discovery, chat, streaming,
-  idempotency, recovery, errors, and retries.
-- An explicit [OpenAI compatibility levels](/docs/openai-compatibility) page
-  that defines the supported subset instead of claiming full parity.
-- Cookbook examples that live in this repository under `examples/`.
-- Draft placeholders for SDK, CLI, MCP, and CI documentation.
-- A generated [API reference](/docs/api-reference) produced from the canonical
-  public contract.
+- [Quickstart](/docs/quickstart), authentication, model/capability discovery,
+  chat, streaming, idempotency, recovery, errors, and retries.
+- [Python and TypeScript SDKs](/docs/sdk), the [CLI](/docs/cli), and the
+  [customer MCP server](/docs/mcp).
+- [GitHub Action / CI integration](/docs/ci) with advisory defaults and opt-in
+  remediation and gates.
+- [OpenAI compatibility levels](/docs/openai-compatibility), which define the
+  supported subset instead of claiming full parity.
+- Cookbook examples under `examples/`, plus the generated
+  [API reference](/docs/api-reference).
 
 ## Canonical API facts
 
@@ -39,7 +40,7 @@ The site is a Next.js static export. It uses Fumadocs for content and
 FlexSearch for build-time search indexing. It requires no persistent Node
 server, database, or hosted search service.
 
-The only production contract input is the external DE-00A canonical file.
+The only production contract input is the external canonical OpenAPI file.
 Generated files under `content/docs/api-reference/` are gitignored. A test
 fixture exists solely to validate the scaffold pipeline in CI and is clearly
 labelled wherever it appears.

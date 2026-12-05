@@ -28,27 +28,11 @@ const requiredPages = [
   'cookbook/retry-node.mdx',
 ];
 
-const draftPages = ['sdk.mdx', 'cli.mdx', 'mcp.mdx', 'ci.mdx'];
-
 const failures = [];
 
 for (const page of requiredPages) {
   if (!existsSync(path.join(docsDir, page))) {
     failures.push(`Missing required page: content/docs/${page}`);
-  }
-}
-
-for (const page of draftPages) {
-  const file = path.join(docsDir, page);
-  if (!existsSync(file)) continue;
-  const content = readFileSync(file, 'utf8');
-  if (!/draft/i.test(content)) {
-    failures.push(`Draft page is not marked as draft: content/docs/${page}`);
-  }
-  if (!/title:\s*.*\(Draft\)/i.test(content)) {
-    failures.push(
-      `Draft page title does not include "(Draft)": content/docs/${page}`,
-    );
   }
 }
 
@@ -180,5 +164,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Content checks passed (${requiredPages.length} required pages, ${draftPages.length} draft pages).`,
+  `Content checks passed (${requiredPages.length} required release pages).`,
 );

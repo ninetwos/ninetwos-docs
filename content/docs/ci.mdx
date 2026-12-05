@@ -1,29 +1,72 @@
 ---
-title: CI integration (Draft)
-description: Draft placeholder for CI/CD integration documentation.
+title: CI integration
+description: Advisory-by-default security analysis with the NINETWOS GitHub Action.
 ---
 
-<Callout type="warn" title="Draft — deployment not enabled">
-  This page is a draft placeholder. The repository CI validates build, links,
-  content, and licenses, but it does not deploy public infrastructure or
-  publish packages.
-</Callout>
+## GitHub Action
 
-## Planned content
+The official Action performs explicit-input security analysis, emits structured
+findings and SARIF, and can generate remediation suggestions. Advisory and
+read-only operation are the defaults. File writes, draft PR creation, and
+blocking gates are separate opt-ins.
 
-- Validating documentation builds against the DE-00A canonical contract.
-- Preview artifact generation and retention.
-- Contract drift checks before reference regeneration.
-- Deployment promotion gates after infrastructure approval.
-- GitHub Actions OIDC role assumption with least privilege.
+```yaml
+name: security-review
+on:
+  pull_request:
+  workflow_dispatch:
 
-## Current CI behavior
+permissions:
+  contents: read
+  security-events: write # only when uploading SARIF
+  pull-requests: write   # only when write-mode: pr
 
-The scaffold CI runs `npm ci`, validates the OpenAPI pipeline, generates the
-static export, runs content/link/license/type checks, verifies the
-production-mode missing-contract guard, and uploads `out/` as a workflow
-artifact. It never deploys.
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ninetwos/ninetwos-action@v0.1.0-pre.0
+        id: ninetwos
+        with:
+          model: zuv-0.5
+          api-key: ${{ secrets.NINETWOS_API_KEY }}
+          paths: |
+            src/auth.ts
+            src/session.ts
+          suggestions: true
+          write-mode: none
+          gate: advisory
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: ${{ steps.ninetwos.outputs.sarif-file }}
+```
 
-Production builds consume the external canonical contract through
-`NINETWOS_OPENAPI_CONTRACT`; CI scaffold validation may use the explicitly
-marked test fixture. Generated API reference files are never committed.
+Pin the Action to the immutable release commit when your supply-chain policy
+requires it. `paths` is an explicit newline-delimited allowlist; directories,
+globs, and implicit repository discovery are not supported.
+
+## Optional write modes
+
+| Mode | Effect |
+| --- | --- |
+| `none` | Default. Read-only analysis. |
+| `patch` | Writes a bounded `.patch` file; does not modify source. |
+| `apply` | Modifies only paths explicitly listed in `write-paths`. |
+| `pr` | Creates or reuses a draft remediation PR; never auto-merges. |
+
+Write modes require `suggestions: true` and explicit `write-paths`. `.git` and
+`.github/workflows` are never writable. Untrusted pull requests are skipped
+unless analysis, secret use, gates, and writes are separately authorized.
+
+## Blocking gates
+
+`gate: advisory` is the default. To block, explicitly set both `gate: enforce`
+and a `fail-on` severity threshold. Blocking also requires the configured
+minimum confidence. The Action never converts estimates into a hard spending
+limit; use the server-authoritative usage and settlement outputs for
+reconciliation.
+
+See the [Action repository](https://github.com/ninetwos/ninetwos-action) for
+all inputs and outputs.
