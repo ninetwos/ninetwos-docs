@@ -145,7 +145,7 @@ async function main() {
   const source = resolveContract();
   const document = readDocument(source.path);
   const info = document.info ?? {};
-  const title = info.title ?? "NineTwo's API";
+  const title = (info.title ?? "NineTwo's API").replace(/NINETWO['’]?S/gi, "NineTwo's");
   const version = info.version ?? 'unknown';
   const fixtureMarker = document['x-ninetwos-test-fixture'] === true;
   const isFixture = source.kind === 'fixture' || fixtureMarker;

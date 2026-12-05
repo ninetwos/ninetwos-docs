@@ -91,7 +91,7 @@ jobs:
             echo "::error::Standalone documentation gateway is still present"
             exit 1
           fi
-          if ! grep -q "NINETWOS public API reference" out/docs/api-reference/index.html; then
+          if ! grep -q "NineTwo's public API reference" out/docs/api-reference/index.html; then
             echo "::error::API reference is missing its public description"
             exit 1
           fi
