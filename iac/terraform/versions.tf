@@ -7,8 +7,19 @@ terraform {
       version = "~> 5.70"
     }
   }
+
+  # Concrete production backend. Bootstrap the bucket and lock table with
+  # bootstrap/remote-state.sh before running `terraform init`.
+  backend "s3" {
+    bucket         = "ninetwos-terraform-state-021019539309-us-east-1"
+    key            = "ninetwos-docs/production/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "ninetwos-terraform-locks"
+    encrypt        = true
+  }
 }
 
+# Regional application resources (the private docs bucket) live in eu-north-1.
 provider "aws" {
   region = var.aws_region
 
@@ -17,10 +28,11 @@ provider "aws" {
   }
 }
 
-# ACM certificates used by CloudFront must be in us-east-1.
+# CloudFront is global, but its viewer certificate must be in us-east-1. The
+# CloudFront resources use this provider alias as their service endpoint.
 provider "aws" {
   alias  = "us_east_1"
-  region = "us-east-1"
+  region = var.global_aws_region
 
   default_tags {
     tags = local.tags
