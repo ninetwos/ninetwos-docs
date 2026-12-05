@@ -76,7 +76,7 @@ jobs:
       - name: License and search-engine audit
         run: npm run check:licenses
 
-      - name: Build static export from canonical contract
+      - name: Build static export from the public API specification
         run: npm run build:production
 
       - name: Verify static artifact
@@ -85,12 +85,18 @@ jobs:
           test -f out/404.html
           test -f out/api/search
           test -f out/docs/api-reference/index.html
-          if ! grep -q "Generated from the canonical contract" out/docs/api-reference/index.html; then
-            echo "::error::API reference was not generated from the canonical contract"
+          grep -q 'http-equiv="refresh"' out/index.html
+          grep -q 'url=/docs/' out/index.html
+          if grep -q "Read the docs" out/index.html; then
+            echo "::error::Standalone documentation gateway is still present"
             exit 1
           fi
-          if grep -q "Scaffold fixture" out/docs/api-reference/index.html; then
-            echo "::error::Refusing to deploy fixture-labelled API reference"
+          if ! grep -q "NINETWOS public API reference" out/docs/api-reference/index.html; then
+            echo "::error::API reference is missing its public description"
+            exit 1
+          fi
+          if grep -Eqi "scaffold|test fixture|canonical public contract|build time" out/docs/api-reference/index.html; then
+            echo "::error::API reference contains non-public generation wording"
             exit 1
           fi
           if ! grep -q "0.5.0" out/docs/api-reference/index.html; then

@@ -10,11 +10,6 @@ const config = {
   images: {
     unoptimized: true,
   },
-  // The documentation site is fully static. No server runtime, database, or
-  // hosted search service is required.
-  env: {
-    NINETWOS_DOCS_SCAFFOLD: '1',
-  },
 };
 
 export default withMDX(config);

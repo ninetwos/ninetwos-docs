@@ -21,11 +21,11 @@ function resolveContractPath(): string {
   }
 
   if (process.env.NINETWOS_ALLOW_FIXTURE_CONTRACT === '1') {
-    return path.join(root, 'openapi/fixture/scaffold-fixture.json');
+    return path.join(root, 'openapi/fixture/test-fixture.json');
   }
 
   throw new Error(
-    'OpenAPI contract not found while loading the docs. Run `npm run build:scaffold` for fixture validation or set NINETWOS_OPENAPI_CONTRACT to the DE-00A canonical contract.',
+    'OpenAPI contract not found while loading the docs. Run `npm run build:fixture` for fixture validation or set NINETWOS_OPENAPI_CONTRACT to the public API contract.',
   );
 }
 

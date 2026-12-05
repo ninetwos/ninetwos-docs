@@ -1,15 +1,15 @@
 {
   "openapi": "3.1.0",
-  "x-ninetwos-scaffold-fixture": true,
+  "x-ninetwos-test-fixture": true,
   "info": {
-    "title": "NineTwos Scaffold Fixture API (NOT PRODUCTION)",
-    "version": "0.0.0-scaffold",
-    "description": "TEST FIXTURE ONLY. This document exists solely to validate the documentation build pipeline. It is not the NineTwos public API contract and must not be published as production reference material. DE-00A supplies the canonical public contract."
+    "title": "NINETWOS Test Fixture API (NOT PRODUCTION)",
+    "version": "0.0.0-test",
+    "description": "TEST FIXTURE ONLY. This document is not the NINETWOS public API and must not be published as production reference material."
   },
   "servers": [
     {
       "url": "https://api.ninetwos.com",
-      "description": "Canonical origin placeholder for scaffold validation only"
+      "description": "Test API origin"
     }
   ],
   "security": [
@@ -33,7 +33,7 @@
         "tags": ["Models"],
         "operationId": "listModels",
         "summary": "List models (fixture)",
-        "description": "Scaffold fixture operation used to validate OpenAPI reference generation.",
+        "description": "Test fixture operation used to validate OpenAPI reference generation.",
         "responses": {
           "200": {
             "description": "Fixture model list",
@@ -56,7 +56,7 @@
         "tags": ["Chat"],
         "operationId": "createChatCompletion",
         "summary": "Create chat completion (fixture)",
-        "description": "Scaffold fixture operation used to validate OpenAPI reference generation, including streaming examples.",
+        "description": "Test fixture operation used to validate OpenAPI reference generation, including streaming examples.",
         "parameters": [
           {
             "name": "Idempotency-Key",

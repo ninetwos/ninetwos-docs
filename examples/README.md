@@ -1,7 +1,6 @@
-# Examples
+# NINETWOS API examples
 
-Runnable examples referenced by the cookbook. They live in the documentation
-repository; there is no separate examples repository.
+Runnable examples for the NINETWOS public API.
 
 Requirements:
 
@@ -26,7 +25,7 @@ node examples/node/retry.mjs
 bash examples/curl/chat.sh
 ```
 
-The examples use the canonical public API. Output caps must be discovered from
+The examples use the NINETWOS public API. Output caps must be discovered from
 `GET /v1/models` (`capabilities.limits.max_output_tokens.recommended`) rather
 than hardcoded as protocol constants. These examples demonstrate only the
 documented compatibility subset and do not assert full OpenAI parity.

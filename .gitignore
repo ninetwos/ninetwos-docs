@@ -11,7 +11,7 @@ next-env.d.ts
 .source/
 
 # Generated API reference (built from the external canonical contract or
-# the explicitly-enabled scaffold fixture). Never hand-maintain these files.
+# the explicitly-enabled test fixture). Never hand-maintain these files.
 content/docs/api-reference/
 
 # local contract drop-in (external canonical input; do not commit)

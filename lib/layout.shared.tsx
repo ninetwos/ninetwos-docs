@@ -1,9 +1,10 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+import { NinetwosLogo } from '@/components/logo';
 
 export const baseOptions: BaseLayoutProps = {
   nav: {
-    title: 'NineTwos Docs',
-    url: '/',
+    title: <NinetwosLogo />,
+    url: '/docs/',
   },
   links: [
     {

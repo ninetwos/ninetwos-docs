@@ -55,8 +55,8 @@ jobs:
           fi
           grep -q "Canonical OpenAPI contract is required but was not found" guard.log
 
-      - name: Build static export (scaffold fixture)
-        run: npm run build:scaffold
+      - name: Build static export (test fixture)
+        run: npm run build:fixture
 
       - name: Verify static artifact
         run: |
@@ -67,7 +67,11 @@ jobs:
           test -f out/docs/api-reference/index.html
           test -f out/docs/api-reference/listModels/index.html
           test -f out/docs/api-reference/createChatCompletion/index.html
-          grep -q "Scaffold fixture" out/docs/api-reference/index.html
+          grep -q 'http-equiv="refresh"' out/index.html
+          grep -q 'url=/docs/' out/index.html
+          grep -q "Test fixture" out/docs/api-reference/index.html
+          ! grep -q "Read the docs" out/index.html
+          ! grep -q "Static documentation scaffold" out/index.html
           echo "Static export verified at out/"
 
       - name: Upload static site artifact

@@ -6,11 +6,11 @@ import './global.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'NineTwos Docs',
-    template: '%s | NineTwos Docs',
+    default: 'NINETWOS Documentation',
+    template: '%s | NINETWOS',
   },
   description:
-    'NineTwos documentation scaffold. API reference is generated from the canonical public contract.',
+    'Documentation for the NINETWOS public API, SDKs, CLI, MCP server, and CI integrations.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

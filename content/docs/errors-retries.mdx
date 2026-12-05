@@ -111,8 +111,8 @@ async function withRetry(fn, { attempts = 5, baseMs = 250 } = {}) {
 }
 ```
 
-The runnable example in `examples/node/retry.mjs` reuses one idempotency key
-and one payload across all retries.
+The retry example above reuses one idempotency key and one payload across all
+retries.
 
 <Callout type="warn">
   Never retry `idempotency_conflict` by changing the payload under the same

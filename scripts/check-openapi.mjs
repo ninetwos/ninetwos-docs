@@ -24,7 +24,7 @@ import { stringify as stringifyYaml } from 'yaml';
 const root = process.cwd();
 const tmpRoot = path.join(root, '.tmp-openapi-check');
 const generator = path.join(root, 'scripts/generate-openapi.mjs');
-const fixture = path.join(root, 'openapi/fixture/scaffold-fixture.json');
+const fixture = path.join(root, 'openapi/fixture/test-fixture.json');
 
 const baseEnv = { ...process.env };
 for (const key of Object.keys(baseEnv)) {
@@ -108,7 +108,7 @@ assert(
 );
 const fixtureIndex = readFileSync(path.join(fixtureOut, 'index.mdx'), 'utf8');
 assert(
-  /Scaffold fixture/.test(fixtureIndex),
+  /Test fixture/.test(fixtureIndex),
   'fixture output must be clearly marked',
   result,
 );
@@ -126,7 +126,7 @@ assert(
 // 4. Env/path JSON canonical input -> succeed without fixture warning.
 const canonicalJson = path.join(tmpRoot, 'canonical.json');
 const canonicalDoc = JSON.parse(readFileSync(fixture, 'utf8'));
-delete canonicalDoc['x-ninetwos-scaffold-fixture'];
+delete canonicalDoc['x-ninetwos-test-fixture'];
 canonicalDoc.info.title = 'Canonical Test Contract';
 writeFileSync(canonicalJson, JSON.stringify(canonicalDoc, null, 2));
 const canonicalOut = path.join(tmpRoot, 'canonical');
@@ -140,9 +140,10 @@ result = run(
 assert(result.status === 0, 'env/path canonical JSON must succeed', result);
 const canonicalIndex = readFileSync(path.join(canonicalOut, 'index.mdx'), 'utf8');
 assert(
-  /Generated from the canonical contract/.test(canonicalIndex) &&
-    !/Scaffold fixture/.test(canonicalIndex),
-  'canonical output must not be labelled as fixture',
+  /Canonical Test Contract/.test(canonicalIndex) &&
+    /Operations available/.test(canonicalIndex) &&
+    !/Test fixture/.test(canonicalIndex),
+  'canonical output must contain the public API summary without fixture labels',
   result,
 );
 
@@ -179,7 +180,7 @@ assert(
   result,
 );
 assert(
-  /marked as a scaffold fixture/.test(result.stderr),
+  /marked as a test fixture/.test(result.stderr),
   'fixture-marked rejection must explain why',
   result,
 );

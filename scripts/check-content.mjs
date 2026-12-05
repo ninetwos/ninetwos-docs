@@ -133,26 +133,58 @@ for (const file of narrativeFiles) {
 }
 
 const fixture = readFileSync(
-  path.join(root, 'openapi/fixture/scaffold-fixture.json'),
+  path.join(root, 'openapi/fixture/test-fixture.json'),
   'utf8',
 );
-if (!/"x-ninetwos-scaffold-fixture":\s*true/.test(fixture)) {
-  failures.push('Scaffold fixture must be explicitly marked as a fixture.');
+if (!/"x-ninetwos-test-fixture":\s*true/.test(fixture)) {
+  failures.push('Test fixture must be explicitly marked as a fixture.');
 }
 
-// When a canonical build is requested, the generated reference must carry
-// canonical labels, never fixture labels.
+// Public pages and metadata must not expose retired scaffold, fixture, or
+// internal build/deployment wording.
+const publicLanguageFiles = [
+  path.join(root, 'app/page.tsx'),
+  path.join(root, 'app/layout.tsx'),
+  path.join(root, 'lib/layout.shared.tsx'),
+  ...requiredPages.map((page) => path.join(docsDir, page)),
+];
+const forbiddenPublicLanguage = [
+  /NineTwos Docs/,
+  /Static documentation scaffold/i,
+  /documentation scaffold/i,
+  /canonical public contract/i,
+  /generated at build time/i,
+  /build-time search indexing/i,
+  /scaffold pipeline/i,
+  /documentation repository/i,
+  /Registry publication is being finalized/i,
+];
+for (const file of publicLanguageFiles) {
+  if (!existsSync(file)) continue;
+  const content = readFileSync(file, 'utf8');
+  for (const pattern of forbiddenPublicLanguage) {
+    if (pattern.test(content)) {
+      failures.push(
+        `Public-facing internal wording ${pattern} in ${path.relative(root, file)}`,
+      );
+    }
+  }
+}
+
 if (process.env.NINETWOS_REQUIRE_CANONICAL_CONTRACT === '1') {
   const apiIndex = path.join(docsDir, 'api-reference/index.mdx');
   if (!existsSync(apiIndex)) {
-    failures.push('Canonical API reference index was not generated.');
+    failures.push('Public API reference index was not generated.');
   } else {
     const content = readFileSync(apiIndex, 'utf8');
-    if (!/Generated from the canonical contract/.test(content)) {
-      failures.push('Generated API reference is not labelled canonical.');
+    if (!/NINETWOS public API reference/.test(content)) {
+      failures.push('Public API reference has an unexpected description.');
     }
-    if (/Scaffold fixture/i.test(content)) {
-      failures.push('Generated API reference is incorrectly labelled fixture.');
+    if (!/API version/.test(content) || !/Operations available/.test(content)) {
+      failures.push('Public API reference is missing its version or operation summary.');
+    }
+    if (/scaffold|test fixture|canonical contract|DE-00A|build time/i.test(content)) {
+      failures.push('Public API reference contains internal generation wording.');
     }
   }
 }

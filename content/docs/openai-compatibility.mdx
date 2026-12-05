@@ -1,10 +1,10 @@
 ---
 title: OpenAI compatibility levels
-description: Canonical compatibility boundary, supported subset, and explicit non-goals.
+description: Compatibility boundaries, supported behavior, and explicit non-goals.
 ---
 
 <Callout type="warn" title="No full-parity claim">
-  NineTwos does not claim full OpenAI API parity. The canonical public contract
+  NineTwos does not claim full OpenAI API parity. The NINETWOS public API
   defines an OpenAI-compatible subset at the `/v1` compatibility boundary.
   Unlisted endpoints, fields, and SDK resources are not claimed.
 </Callout>
@@ -30,11 +30,11 @@ The URL major version (`/v1`) is the compatibility boundary.
 | Level | Definition |
 | --- | --- |
 | L0 | Not provided or not claimed. |
-| L1 | Request/response shape documented in the canonical contract for a defined subset. |
+| L1 | Request/response shape documented in the public API reference for a defined subset. |
 | L2 | L1 plus documented streaming, error, and idempotency/recovery semantics. |
 | L3 | L2 plus automated verification against a named OpenAI SDK version. No surface is currently claimed at L3. |
 
-| Surface | Level | Canonical scope |
+| Surface | Level | Public API scope |
 | --- | --- | --- |
 | `GET /v1/models` | L1 | Discovery, conditional pricing, capability projection version `1`. |
 | `POST /v1/chat/completions` (non-streaming) | L1 | Documented request fields, coded errors, gateway UUID identity. |

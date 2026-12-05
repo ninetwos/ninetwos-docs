@@ -1,10 +1,9 @@
 ---
 title: Cookbook
-description: Runnable examples stored in this documentation repository.
+description: Runnable cURL and Node.js examples for the NINETWOS public API.
 ---
 
-The examples in this section live in this repository under `examples/` and in
-the pages below. They target the canonical public API and the documented
+The examples in this section target the NINETWOS public API and the documented
 compatibility subset.
 
 ## Examples
@@ -13,17 +12,13 @@ compatibility subset.
 - [Streaming with Node.js](/docs/cookbook/streaming-node)
 - [Retries with backoff](/docs/cookbook/retry-node)
 
-## Run locally
+## Example environment
 
 ```bash
 export NINETWOS_API_KEY="ntw_replace_with_your_project_api_key"
 export NINETWOS_BASE_URL="https://api.ninetwos.com/v1"
 export NINETWOS_MODEL="zuv-0.5"
 export NINETWOS_MAX_COMPLETION_TOKENS="256" # example request value, not a limit
-
-node examples/node/stream.mjs
-node examples/node/retry.mjs
-bash examples/curl/chat.sh
 ```
 
 <Callout type="info">

@@ -29,5 +29,3 @@ curl -sS "$NINETWOS_BASE_URL/chat/completions" \
 The same key and canonical payload replay the stored result. Reusing the key
 with a different payload returns `409 idempotency_conflict` and does not
 dispatch.
-
-The same script is available at `examples/curl/chat.sh`.
